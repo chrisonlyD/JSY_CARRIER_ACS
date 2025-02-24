@@ -1,0 +1,390 @@
+<template>
+  <div class="app-container">
+    <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" label-width="68px">
+      <el-form-item label="拣货单号" prop="pickupCode" label-width="80px" >
+        <el-input
+          style="width: 150px"
+          v-model="queryParams.pickupCode"
+          placeholder="请输入拣货单号"
+          clearable
+          @keyup.enter.native="handleQuery"
+        />
+      </el-form-item>
+      <el-form-item label="物料NO" prop="materialCode" >
+        <el-input
+          style="width: 150px"
+          v-model="queryParams.materialCode"
+          placeholder="请输入物料NO"
+          clearable
+          @keyup.enter.native="handleQuery"
+        />
+      </el-form-item>
+      <el-form-item label="创建时间">
+        <el-date-picker
+          v-model="dateRange"
+          style="width: 220px"
+          value-format="yyyy-MM-dd"
+          type="daterange"
+          range-separator="-"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+        ></el-date-picker>
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQuery">搜索</el-button>
+        <el-button icon="el-icon-refresh" size="mini" @click="resetQuery">重置</el-button>
+      </el-form-item>
+    </el-form>
+    <el-table v-loading="loading" :data="arrivalList" >
+      <el-table-column label="序号" align="center" type="index" />
+      <el-table-column label="拣货单号" align="center" prop="pickupCode" >
+        <template slot-scope="scope">
+          <a href="javascript:void(0);" @click="handleUpdate(scope.row)"
+            style="font-style:italic;text-decoration:underline;">{{ scope.row.pickupCode }}</a>
+        </template>
+      </el-table-column>
+      <el-table-column label="物料NO" align="center" key="materialCode" prop="materialCode" :show-overflow-tooltip="true" >
+
+        </el-table-column>
+        <el-table-column label="物料名称" align="center" key="materialName" prop="materialName" :show-overflow-tooltip="true" />
+          <el-table-column label="规格型号" align="center" key="materialSpecification" prop="materialSpecification" :show-overflow-tooltip="true" />
+              <el-table-column label="拣货托盘数量" align="center" key="pickupNum" prop="pickupNum"  :show-overflow-tooltip="true"  >
+        </el-table-column>
+      <el-table-column label="创建人" align="center" prop="createBy" />
+      <el-table-column label="创建时间" align="center" prop="createTime" width="180">
+        <template slot-scope="scope">
+          <span>{{ parseTime(scope.row.createTime, '{y}-{m}-{d} {h}:{i}:{s}') }}</span>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <pagination
+      v-show="total>0"
+      :total="total"
+      :page.sync="queryParams.pageNum"
+      :limit.sync="queryParams.pageSize"
+      @pagination="getList"
+    />
+
+    <!-- 托盘绑定唯一码 -->
+    <el-dialog center :title="title" :visible.sync="open" width="70%" append-to-body align="center" :close-on-click-modal ="false" @close="cancel" @submit.native.prevent >
+      <el-form :model="queryParams1" size="small" :inline="true" v-show="showSearch">
+        <el-form-item>
+          <el-button type="primary" @click="submitFormVehicle" size="mini" icon="el-icon-circle-check"
+                     :disabled="multiple1">确 定 </el-button>
+        </el-form-item>
+        <el-form-item label="拣货单NO:" prop="pickupCode">
+          <span>{{queryParams1.pickupCode}}</span>
+        </el-form-item>
+        <el-form-item label="托盘NO:" prop="vehicleCode">
+          <el-input v-model="queryParams1.vehicleCode" placeholder="托盘NO" clearable style="width: 150px;"
+                    @keyup.enter.native="handleQueryVehicle" />
+        </el-form-item>
+        <el-form-item label="标签批次号:" prop="lotNo">
+          <el-input v-model="queryParams1.lotNo" placeholder="标签批次号" clearable style="width: 200px;"
+            @keyup.enter.native="handleQueryVehicle" />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQueryVehicle">查询</el-button>
+          <el-button icon="el-icon-refresh" size="mini" @click="resetQueryVehicle">重置</el-button>
+        </el-form-item>
+        <el-form-item label="托盘数量:" prop="pickupNum">
+          <el-input v-model="form.pickupNum" disabled  style="width: 80px;"/>
+        </el-form-item>
+     </el-form>
+    <el-table  :data="form.vehicleList"  v-loading="loading1"   height="500" @selection-change="handVehicle"  :row-key="getrowkeys" ref="table">
+      <el-table-column type="selection"  align="center" :reserve-selection="true"/>
+      <el-table-column label="序号" align="center" type="index" />
+      <el-table-column label="载具NO" align="center" prop="vehicleCode" >
+      </el-table-column>
+      <el-table-column label="物料NO" align="center" prop="materialCode" />
+      <el-table-column label="物料名称" align="center" prop="materialName" />
+    </el-table>
+
+    <pagination
+      v-show="total1>0"
+      :total="total1"
+      :page.sync="queryParams1.pageNum"
+      :limit.sync="queryParams1.pageSize"
+      @pagination="getList1"
+    />
+  </el-dialog>
+  </div>
+</template>
+
+<script>
+import { listPickupVehicle, listPickupVehicleMaterialCode,pickupPalletBinding } from "@/api/system/sale/pickup";
+import {releaseClash, verifyClash} from "../../../../../api/system/utils/utilsController";
+export default {
+  name: "PickupVehicle",
+  dicts: ['tb_warehousing_type'],
+  data() {
+    return {
+      redisClashKey: 'logistics_outbound_pickupVehicle',//用于验证单据被多个用户并发操作
+      currBusiBillCode: '',//当前选择的业务单据号
+      releaseBusiBillCode: '',//要释放的业务单据号
+      clashedBusiBillCode: '',//检查到已冲突的单据号
+
+      pickupNum:null,
+      //表格刷新key
+      tableKey: 0,
+      // 遮罩层
+      loading: true,
+      loading1: true,
+      // 选中数组
+      ids: [],
+      // 非单个禁用
+      single: true,
+      // 非多个禁用
+      multiple: true,
+      multiple1: true,
+      // 显示搜索条件
+      showSearch: true,
+      // 总条数
+      total: 0,
+      total1: 0,
+      // 到货单管理表格数据
+      arrivalList: [],
+      // 弹出层标题
+      title: "",
+      // 是否显示弹出层
+      open: false,
+      // 日期范围
+      dateRange: [],
+      // 查询参数
+      queryParams: {
+        pageNum: 1,
+        pageSize: 10,
+        pickupCode: null,
+        sourceType: null,
+        customerCode: null,
+        arrivalTime: null,
+        // 开始与结束日期的值
+        dateRange: [],
+      },
+       // 查询参数
+       queryParams1: {
+        pageNum: 1,
+        pageSize: 10,
+        materialName: null,
+        vehicleCode: null,
+        customerCode:null,
+        materialCode:null,
+        lotNo:null
+      },
+      // 表单参数
+      form: {
+        // 新增弹框下面表格的数据
+        saleList: [],
+      },
+      // 表单校验
+      rules: {
+
+      }
+    };
+  },
+  created() {
+    this.getList();
+  },
+  destroyed() {
+    //释放单据号
+    this.releaseClash();
+  },
+  methods: {
+    getrowkeys(row) {
+        return row.id
+    },
+
+    /** 查询到货单管理列表 */
+    getList() {
+      this.loading = true;
+      listPickupVehicle(this.addDateRange(this.queryParams, this.dateRange)).then(response => {
+        this.arrivalList = response.rows;
+        this.total = response.total;
+        this.loading = false;
+      });
+    },
+    // 取消按钮
+    cancel() {
+      this.open = false;
+      this.reset();
+      //释放单据号
+      this.releaseClash();
+      this.queryParams1.pageNum = 1;
+      this.queryParams1.customerCode=null;
+      this.queryParams1.vehicleCode=null;
+      this.queryParams1.materialName=null;
+      this.queryParams1.lotNo=null;
+    },
+    // 表单重置
+    reset() {
+      this.form = {
+        id: null,
+        pickupCode: null,
+        sourceType: null,
+        refTableName: null,
+        refTableCode: null,
+        customerCode: null,
+        arrivalTime: null,
+        defaultStorageLocation: null,
+        billDesc: null,
+        status: "0",
+        createBy: null,
+        createTime: null,
+        updateBy: null,
+        updateTime: null,
+        remark: null,
+        delFlag: null,
+        versionFlag: null,
+        companyId: null,
+        multipleSelection:[],
+        vehicleList:[],
+        pickupNum:null,
+        materialCode:null,
+
+      };
+      this.resetForm("form");
+    },
+    /** 搜索按钮操作 */
+    handleQuery() {
+      this.queryParams.pageNum = 1;
+      this.getList();
+    },
+    /** 重置按钮操作 */
+    resetQuery() {
+      this.resetForm("queryForm");
+      this.dateRange = [];
+      this.handleQuery();
+    },
+
+    /** 修改按钮操作 */
+    async handleUpdate(row) {
+      //////////////释放上一个单据 Start//////////////////
+      this.releaseClash(this.releaseBusiBillCode);
+      let verifyFlag = await this.verifyClashMth(row.pickupCode);
+      //
+      if(!verifyFlag){
+        //禁止选择
+        this.currBusiBillCode = null;
+        return ;
+      }
+      //////////////释放上一个单据 End//////////////////
+      this.pickupNum=row.pickupNum;
+      this.queryParams1.materialCode=row.materialCode;
+      this.queryParams1.pickupCode = row.pickupCode;
+      this.getList1();
+      this.reset();
+      this.form.pickupNum=row.pickupNum;
+      this.form.pickupCode=row.pickupCode;
+      this.form.materialCode=row.materialCode;
+      this.open = true;
+      this.title = "托盘详情";
+      this.$nextTick(()=>{
+        this.$refs.table.clearSelection(); //清除之前的选中状态
+      })
+    },
+     /** 查询载具主数据列表 */
+    getList1() {
+      this.loading1 = true;
+      listPickupVehicleMaterialCode(this.queryParams1).then(response => {
+        this.form.vehicleList=response.rows;
+        this.total1 = response.total;
+        this.loading1 = false;
+      });
+    },
+
+    //查询获取载具
+     handleQueryVehicle() {
+      this.queryParams1.pageNum = 1;
+      this.getList1();
+      this.$nextTick(()=>{
+        this.$refs.table.clearSelection(); //清除之前的选中状态
+      })
+    },
+    /** 重置新增表格按钮操作 */
+    resetQueryVehicle() {
+      this.queryParams1.customerCode=null;
+      this.queryParams1.vehicleCode=null;
+      this.queryParams1.lotNo=null;
+      this.queryParams1.materialName=null;
+      this.handleQueryVehicle();
+    },
+    //新增页面添加物料按钮表格数据多选框状态改变
+    handVehicle(selection) {
+      this.form.multipleSelection = selection;
+      this.multiple1 = !selection.length
+      let a = Number(this.pickupNum)-Number(selection.length)
+      this.form.pickupNum =a;
+    },
+
+    /** 点击确定按钮 */
+    submitFormVehicle() {
+      this.$modal.confirm('是否确认', {
+          confirmButtonText: '确定',
+          cancelButtonText: '取消',
+          type: 'warning'
+        }).then(() => {
+          if(this.pickupNum!=this.form.multipleSelection.length){
+          this.$modal.msgError("操作失败,选择数量与托盘数量不一致");
+          return false;
+        }
+        pickupPalletBinding(this.form).then(response => {
+          this.$modal.msgSuccess("绑定成功");
+                this.cancel();
+                this.getList();
+        });
+      });
+    },
+
+
+
+
+
+
+    /**
+     * 释放冲突单据号
+     * @param releaseBusiBillCode 要释放的单据号
+     */
+    releaseClash(releaseBusiBillCode) {
+      //验证单据冲突
+      let releaseCode = releaseBusiBillCode==null?this.currBusiBillCode:releaseBusiBillCode;
+      if(releaseCode===null || releaseCode==='' || releaseCode===undefined || this.clashedBusiBillCode === releaseCode){
+        return ;
+      }
+      let verifyClashParams = {
+        redisClashKey: this.redisClashKey,
+        busiBillCode: releaseCode
+      }
+      releaseClash(verifyClashParams).then(response => {
+      })
+    },
+
+    /**
+     * 验证冲突单据号
+     * @param busiBillCode  要验证的单据号
+     * @returns {Promise<boolean>}
+     */
+    async verifyClashMth(busiBillCode){
+      let verifyFlag = false
+      if(busiBillCode===null || busiBillCode==='' || busiBillCode===undefined){
+        return verifyFlag;
+      }
+      //验证单据冲突
+      this.currBusiBillCode = busiBillCode
+      let verifyClashParams = {
+        redisClashKey: this.redisClashKey,
+        busiBillCode : busiBillCode
+      }
+      await verifyClash(verifyClashParams).then(response => {
+        verifyFlag = true
+        this.clashedBusiBillCode = '';
+      }).catch(error => {
+        verifyFlag = false
+        this.clashedBusiBillCode = busiBillCode;
+      });
+      return verifyFlag
+    }
+
+  }
+};
+</script>
