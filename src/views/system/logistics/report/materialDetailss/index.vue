@@ -215,7 +215,7 @@ export default {
     return {
       disOrde: false,
       stockAddressList:[],
-      topList1:['共丰泸州库房','包材商','泸州老窖'],
+      topList1:['共缘库房','包材商','今世缘'],
        // 库房数据
        kwList: [],
       //当前的History

@@ -92,7 +92,7 @@ export default {
       //当前的History
       currentHistory: [],
       stockAddressList:[],
-      topNameList:['共丰泸州库房','包材商','泸州老窖'],
+      topNameList:['共缘库房','包材商','今世缘'],
       // 日期范围
       dateRange: [],
       // 遮罩层

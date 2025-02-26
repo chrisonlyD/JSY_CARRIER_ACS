@@ -139,13 +139,13 @@ export default {
       showSearch: true,
       options: [{
         value: 'gf',
-        label: '共丰库存'
+        label: '共缘库存'
       }, {
         value: 'bcs',
         label: '包材商库存'
       }, {
         value: 'jc',
-        label: '老窖库存'
+        label: '今世缘库存'
       }, {
         value: 'all',
         label: '汇总库存'
