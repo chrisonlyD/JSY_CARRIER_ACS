@@ -325,7 +325,7 @@ export default {
         this.form.materialList=response.data.tbEwmTransDataDetailMaterial;
         this.form.palletList=response.data.tbEwmTransDataDetailPallet;
         this.open = true;
-        this.title = "老窖载具数据详情";
+        this.title = "今世缘载具数据详情";
       });
     },
     /** 提交按钮 */
@@ -340,7 +340,7 @@ export default {
             this.$modal.msgError("操作失败,选中的数据有已经过账的");
            return ;
           }else if(this.list[a].wttyp==2){
-            this.$modal.msgError("操作失败,老窖出货请前往到货管理过账");
+            this.$modal.msgError("操作失败,今世缘出货请前往到货管理过账");
            return ;
           }
       }

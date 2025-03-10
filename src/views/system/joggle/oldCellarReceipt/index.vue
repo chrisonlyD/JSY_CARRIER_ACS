@@ -22,7 +22,7 @@
       <el-form-item label="收货方" prop="targetLocation" >
         <el-input
           v-model="queryParams.targetLocation"
-          placeholder="老窖产线NO/名称"
+          placeholder="今世缘产线NO/名称"
           clearable
           @keyup.enter.native="handleQuery"
           style="width: 150px"
@@ -539,7 +539,7 @@ export default {
       this.addFlagIsShow1 = true;
       this.reset();
       this.open = true;
-      this.title = "生成包材商到老窖过账单";
+      this.title = "生成包材商到今世缘过账单";
       this.handgetMoveNo();
       this.loadingDetail = true;
       this.loadingDetail = false;
@@ -844,7 +844,7 @@ export default {
       this.addFlag = false;
       const id = row.id || this.ids
       this.open = true;
-      this.title = "包材商到老窖过账单详情";
+      this.title = "包材商到今世缘过账单详情";
       getMove(id).then(response => {
         this.form = response.data;
         this.form.materialCode1 = row.materialCode1;
@@ -908,7 +908,7 @@ export default {
     handleExport() {
       this.download('system/stockMove/move/exportBcsToLj', {
         ...this.queryParams
-      }, `包材商到老窖_${new Date().getTime()}.xlsx`)
+      }, `包材商到今世缘_${new Date().getTime()}.xlsx`)
     }
   }
 };
