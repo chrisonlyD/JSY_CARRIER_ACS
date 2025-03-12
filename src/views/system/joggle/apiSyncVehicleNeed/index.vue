@@ -38,6 +38,13 @@
           <dict-tag :options="dict.type.tb_vehicle_syncstatus" :value="scope.row.cmsSyncStatus" />
         </template>
       </el-table-column>
+      <el-table-column label="CMS实际出库" align="center" prop="vehicleOrderCode" show-overflow-tooltip>
+        <template slot-scope="scope">
+          <a v-if="scope.row.actualOutList && scope.row.actualOutList.length > 0"
+             href="javascript:void(0);" @click="handleActualOut(scope.row)"
+             style="font-style:italic;text-decoration:underline;">{{ scope.row.actualOutList[0].vehicleOrderCode }}</a>
+        </template>
+      </el-table-column>
     </el-table>
 
     <pagination v-show="total > 0" :total="total" :page.sync="queryParams.pageNum" :limit.sync="queryParams.pageSize"
@@ -60,7 +67,7 @@
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="领用订单号" prop="receiveOrderId" label-width="120px">
-              <el-input v-model="row.receiveOrderId" :disabled="showFlag" style="width:100%" />
+              <el-input v-model="row.receiveOrderId" disabled style="width:100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -74,8 +81,7 @@
         </el-row>
         <el-row>
           <el-col :span="24">
-            <el-button type="primary" icon="el-icon-circle-plus-outline" size="mini"
-                       @click="handleAddMaterial" :disabled="multiple3">添加物料</el-button>
+            <el-button type="primary" icon="el-icon-circle-plus-outline" size="mini" @click="handleAddMaterial">添加物料</el-button>
             <el-button type="primary" icon="el-icon-remove-outline" size="mini" @click="handleDelete2()"
                        :disabled="multiple2">删除物料</el-button>
           </el-col>
@@ -91,14 +97,47 @@
       </el-form>
       <br>
     </el-dialog>
+    <!-- 查看实际出库信息对话框 -->
+    <el-dialog center :title="title" :visible.sync="openActualOut" width="65%" append-to-body align="center"
+               :close-on-click-modal="false" @close="openActualOut = false" @submit.native.prevent>
+      <el-row>
+        <el-col :span="24">
+          <el-button type="primary" icon="el-icon-close" size="mini" @click="openActualOut = false">关闭</el-button>
+          <el-divider style="margin: 0;"></el-divider>
+        </el-col>
+      </el-row>
+      <el-form ref="form" :model="row" label-width="80px">
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="领用订单号" prop="receiveOrderId" label-width="120px">
+              <el-input v-model="row.receiveOrderId" disabled style="width:100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="库存地点" prop="stockLocation" label-width="120px">
+              <el-select v-model="row.stockLocation" style="width:100%" @change="stockLocationChange" disabled>
+                <el-option key=""       label="请选择"         value="" />
+                <el-option v-for="item in stockLocationList" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-table border :data="row.actualOutList" height="300" style="margin-top: 10px;">
+          <el-table-column type="index" label="序号" min-width="55" align="center"/>
+          <el-table-column label="载具NO" align="center" key="vehicleCode" prop="vehicleCode" show-overflow-tooltip />
+          <el-table-column label="载具名称" align="center" key="vehicleName" prop="vehicleName" show-overflow-tooltip />
+          <el-table-column label="载具数量" align="center" key="vehicleQty" prop="vehicleQty"/>
+        </el-table>
+      </el-form>
+      <br>
+    </el-dialog>
     <!-- 新增页面添加物料按钮弹出框 -->
     <el-dialog center :title="titleMaterial" :visible.sync="openMaterial" width="65%" append-to-body align="center"
                :close-on-click-modal="false" @close="cancelMaterial" @submit.native.prevent>
 
       <el-form :model="queryParamsMaterialCode" size="small" :inline="true" v-show="showSearch">
         <el-form-item>
-          <el-button type="primary" @click="submitFormMaterial" size="mini" icon="el-icon-circle-check"
-                     :disabled="multiple1">确 定 </el-button>
+          <el-button type="primary" @click="submitFormMaterial" size="mini" icon="el-icon-circle-check">确 定 </el-button>
         </el-form-item>
         <el-form-item label="物料编码:" >
           <el-input v-model="MaterialCode" placeholder="物料编码" clearable
@@ -110,16 +149,16 @@
         </el-form-item>
 
       </el-form>
-      <el-table border :data="vehicleList" v-loading="loadingTable" @selection-change="handMaterial" height="480" :row-key="getrowkeys"  ref="table">
-        <el-table-column type="selection" min-width="55" align="center" :reserve-selection="true" />
+      <el-table border :data="vehicleList" v-loading="loadingTable" height="480" :row-key="getrowkeys"  ref="table">
         <el-table-column type="index" label="序号" min-width="55" align="center" />
         <el-table-column label="物料编码" align="center" key="MaterialCode" prop="MaterialCode" show-overflow-tooltip />
         <el-table-column label="物料名称" align="center" key="MaterialName" prop="MaterialName" show-overflow-tooltip />
         <el-table-column label="库存地点" align="center" key="StockLocation" prop="StockLocation" show-overflow-tooltip />
         <el-table-column label="库存数量" align="center" key="Qty" prop="Qty" show-overflow-tooltip />
+        <el-table-column label="单位" align="center" key="Unit" prop="Unit" show-overflow-tooltip />
         <el-table-column label="需求数量" align="center" key="demandNum" prop="demandNum" show-overflow-tooltip>
           <template slot-scope="scope">
-            <el-input v-model="scope.row.demandNum" maxlength="10" type="text" size="small" oninput="value=value.replace(/[^\d]/g,'')"
+            <el-input v-model="scope.row.demandNum" maxlength="10" type="text" size="small"
                       placeholder="请输入整数" required />
           </template>
         </el-table-column>
@@ -132,7 +171,9 @@ import {
   getVehicleNeedList,
   getVehicleList,
   updateVehicleNeed,
-  syncToCms
+  addVehicleNeed,
+  syncToCms,
+  deleteVehicleNeed
 } from "@/api/system/apiVehicleNeed";
 import { getCustomerCodeSelect, getDemandNo, getDemandDList,SelectionChangeMaterial } from "@/api/system/sale/demand";
 import { selectAllByTemplateCode,selectMaterialTemplate} from "@/api/system/groupTemplate"
@@ -255,7 +296,9 @@ export default {
         {label: "其他部门地点", value: "BM-DD"},
         {label: "成品立体库", value: "LTK-FG"},
         {label: "空瓶周转车间", value: "LTK-KP"}
-      ]
+      ],
+      // 实际出库信息弹窗
+      openActualOut: false,
     };
   },
   created() {
@@ -266,28 +309,37 @@ export default {
     this.releaseClash();
   },
   methods: {
-    handleSyncToCms() {
+    async handleSyncToCms() {
       if (this.ids.length > 1) {
-        this.$modal.msgError("只能处理一条单据");
+        this.$modal.msgError("同时只能处理一条单据");
+        return
+      }
+      try {
+        await this.$modal.confirm('是否确认同步到CMS');
+      } catch (error) {
+        return;
       }
       const id = this.ids[0];
       const row = this.vehicleNeedList.find(item => item.id === id);
-      const lineItems = row.list.map(item => ({
-        // 假设 row.list 中的每个 item 有以下属性
-        "ReceiveOrderIDLine": item.receiveOrderIdLine,
-        "MaterialCode": item.materialCode,
-        "MaterialName": item.materialName,
-        "Qty": item.qty,
-      }));
+      if (row.cmsSyncStatus === '1') {
+        this.$modal.msgError("该单据已同步到CMS");
+        return;
+      }
       const body = {
         "ReceiveOrderID": row.receiveOrderId,
         "StockLocation": row.stockLocation,
         "StockLocationName": this.stockLocationList.find(item => item.value === row.stockLocation).label,
-        "Line": lineItems
+        "Line": row.list.map(item => ({
+          "ReceiveOrderIDLine": item.receiveOrderIdLine,
+          "MaterialCode": item.materialCode,
+          "MaterialName": item.materialName,
+          "Qty": item.qty,
+        }))
       }
       this.syncLoading = true;
       syncToCms(body).then(response => {
         this.$modal.msgSuccess("同步成功");
+        this.getList();
       }).finally(() => {
         this.syncLoading = false;
       })
@@ -317,61 +369,15 @@ export default {
       this.saleDemandList = [];
       this.materialButten = false;
     },
-    // releaseClash(){
-    //   //释放单据号
-    //   this.releaseClash();
-    // },
     cancelMaterial() {
       this.openMaterial = false;
       this.queryParamsMaterialCode.materialName = "";
       this.queryParamsMaterialCode.pageNum = 1;
 
     },
-    cancelGroupTemplate() {
-      this.openGroupTemplate = false;
-      this.queryParamsGroupTemplate.templateTitle = "";
-      this.$nextTick(() => {
-        this.$refs.table1.clearSelection(); //清除之前的选中状态
-      })
-    },
-    //新增页面添加物料模板多选框
-    handGroupTemPlate(val) {
-      this.form.multipleSelection3 = val;
-    },
-    //新增页面添加物料模板操作按钮
-    AddGroupTemplate() {
-      this.disabled = false
-      this.openGroupTemplate = true;
-      this.titleGroupTemplate = "添加组件";
-      this.handleQueryGroupTemplate();
-    },
     // 表单重置
     reset() {
-      this.form = {
-        id: null,
-        saleDemandCode: null,
-        customerCode: null,
-        arriveTime: null,
-        billStatus: "0",
-        billDesc: null,
-        srmEsPoNumber: null,
-        status: "0",
-        packingMaterialAssemblyCode: null,
-        createBy: null,
-        createTime: null,
-        updateBy: null,
-        updateTime: null,
-        remark: null,
-        delFlag: null,
-        versionFlag: null,
-        companyId: null,
-        multipleSelection: [],
-        multipleSelection2: [],
-        saleList: [],
-        saleOrderCode: null,
-        orderType: null,
-        totalMoney: null
-      };
+      this.row = {};
       this.resetForm("form");
     },
     /** 搜索按钮操作 */
@@ -385,9 +391,6 @@ export default {
       this.resetForm("queryForm");
       this.handleQuery();
     },
-    getrowkeys1(row) {
-      return row.id
-    },
     // 多选框选中数据
     handleSelectionChange(selection) {
       this.ids = selection.map(item => item.id)
@@ -396,22 +399,14 @@ export default {
     },
     /** 新增按钮操作 */
     handleAdd() {
+      this.reset();
       this.addFlagIsShow1 = true;
       this.addFlag = true;
       this.showFlag = false;
-      this.reset();
       this.open = true;
-      this.title = "创建销售订单";
+      this.title = "新增载具需求单";
       //回显下一个会生成的订单编号
-      this.form.saleOrderCode = '自动生成'
-      // getOrderNo().then(response => {
-      //   this.form.saleOrderCode = response.data.saleOrderCode;
-      //   this.form.createBy = response.data.createBy;
-      // });
-      this.getCustomerList();
-      this.getDemandNoList();
-      this.loadingDetail = true;
-      this.loadingDetail = false;
+      this.row.receiveOrderId = '自动生成'
     },
     /** 修改按钮操作 */
     async handleUpdate(row) {
@@ -440,8 +435,19 @@ export default {
       this.billStatus = row.billStatus;
       this.currentDataId = id;
     },
+    /** 查看实际出库 */
+    async handleActualOut(row) {
+      this.openActualOut = true;
+      this.title = "实际出库信息";
+      this.row = JSON.parse(JSON.stringify(row));
+    },
     //新增页面添加物料操作按钮
     async handleAddMaterial() {
+      try {
+        await this.$refs['form'].validate();
+      } catch (error) {
+        return;
+      }
       this.openMaterial = true;
       this.titleMaterial = "添加物料";
       this.loadingTable = true;
@@ -457,327 +463,6 @@ export default {
       this.$nextTick(() => {
         this.$refs.table.clearSelection(); //清除之前的选中状态
       })
-    },
-    /** 查询企业No下拉拉列表*/
-    getCustomerList() {
-      this.form.customerId = null;
-      this.form.customerCode = null;
-      getCustomerCodeSelect(this.form).then(response => {
-        this.customerList = [];
-        for (let i = 0; i < response.data.length; i++) {
-          if (response.data[i].customerType != "gys") {
-            this.customerList.push("(" + response.data[i].customerCode + ")" + response.data[i].customerName);
-          }
-
-        }
-      });
-    },
-    onInput() {
-      this.$forceUpdate();
-    },
-    //查询物料需求单单号
-    getDemandNoList() {
-      getDemandNo().then(response => {
-        for (let i = 0; i < response.data.length; i++) {
-          this.saleDemandList.push("(" + response.data[i].saleDemandCode + ")" + response.data[i].createBy);
-        }
-      });
-    },
-    //查询新增表格中的物料数据和价格
-    async getMaterialAndpricesList() {
-      this.aaflag = true
-      if (this.showFlag) {
-        if (this.form.orderType != '' && this.form.customerCode != '' && this.form.orderType != null && this.form.customerCode != null) {
-          //修改的时候拉出不同客户不同销售类型的价格
-          var ids = [];
-          for (let i = 0; i < this.form.saleList.length; i++) {
-            ids.push(this.form.saleList[i].id)
-          }
-          this.materialPricesList.ids = ids + '';
-          this.materialPricesList.orderType = this.form.orderType;
-          let index = null;
-          for (var i = 0; i < this.form.customerCode.length; i++) {
-            if (this.form.customerCode[i] == ')') {
-              index = i;
-            }
-          }
-          this.materialPricesList.customerCode = this.form.customerCode.slice(1, index);
-          getMaterialPrice(this.materialPricesList).then(response => {
-            if (response.data.length == 0) {
-              for (let i = 0; i < this.form.saleList.length; i++) {
-                this.form.saleList[i].pricePricing = '';
-                this.form.saleList[i].subtotalMoney = '';
-              }
-
-            } else {
-              for (let i = 0; i < this.form.saleList.length; i++) {
-                this.form.saleList[i].pricePricing = '';
-                this.form.saleList[i].subtotalMoney = '';
-                for (let j = 0; j < response.data.length; j++) {
-                  if (this.form.saleList[i].materialCode == response.data[j].materialCode) {
-                    this.form.saleList[i].pricePricing = response.data[j].pricePricing;
-                  }
-                }
-              }
-            }
-          });
-        }
-      } else {
-        //////////////释放上一个单据 Start//////////////////
-        let code = this.form.saleDemandCode
-        if (!(code == null || code === '' || code == undefined)) {
-          await this.releaseClash(this.releaseBusiBillCode);
-          let verifyFlag = await this.verifyClashMth(code);
-          //
-          if (!verifyFlag) {
-            //清空表格数据
-            this.form.saleList = []
-            //禁止选择
-            this.currBusiBillCode = null;
-            this.form.saleDemandCode = null;
-            return;
-          }
-        }
-        //////////////释放上一个单据 End//////////////////
-        if (this.form.orderType != '' && this.form.customerCode != '' && this.form.orderType != null && this.form.customerCode != null) {
-          this.materialButten = false;
-          if (this.form.orderType == 'xsxhzldd') {
-            //销售循环租赁订单
-            this.aaflag = false
-          }
-          this.multiple3 = false;
-        } else {
-          this.materialButten = false;
-          if (this.form.orderType == 'xsxhzldd') {
-            //销售循环租赁订单
-            this.aaflag = false
-          }
-          this.multiple3 = true;
-        }
-        this.form.saleList = [];
-        let a = this.form.customerCode;
-        let b = this.form.saleDemandCode;
-        if (this.form.orderType != '' && this.form.customerCode != '' && this.form.saleDemandCode != '' && this.form.orderType != null && this.form.customerCode != null && this.form.saleDemandCode != null) {
-          this.materialButten = false;
-          if (this.form.orderType == 'xsxhzldd') {
-            //销售循环租赁订单
-            this.aaflag = false
-          }
-          this.multiple3 = true;
-          let index = null;
-          for (var i = 0; i < this.form.customerCode.length; i++) {
-            if (this.form.customerCode[i] == ')') {
-              index = i;
-            }
-          }
-          this.form.customerCode = this.form.customerCode.slice(1, index);
-          let index1 = null;
-          for (var j = 0; j < this.form.saleDemandCode.length; j++) {
-            if (this.form.saleDemandCode[j] == ')') {
-              index1 = j;
-            }
-          }
-          this.form.saleDemandCode = this.form.saleDemandCode.slice(1, index1);
-          getMaterialAndprices(this.form).then(response => {
-            for (var i = 0; i < response.data.length; i++) {
-              if (response.data[i].pricePricing == 0) {
-                response.data[i].pricePricing = '';
-              }
-              response.data[i].saleNum = response.data[i].demandNum;
-              response.data[i].saleDesc = response.data[i].demandDesc;
-            }
-            this.form.saleList = response.data;
-            this.form.customerCode = a;
-            this.form.saleDemandCode = b;
-            this.getTotalPrice();
-          });
-        } else {
-          if (this.form.saleDemandCode != '' && this.form.saleDemandCode != null) {
-            this.materialButten = false;
-            if (this.form.orderType == 'xsxhzldd') {
-              //销售循环租赁订单
-              this.aaflag = false
-            }
-            this.multiple3 = true;
-            let index1 = null;
-            for (var j = 0; j < this.form.saleDemandCode.length; j++) {
-              if (this.form.saleDemandCode[j] == ')') {
-                index1 = j;
-              }
-            }
-            this.form.saleDemandCode = this.form.saleDemandCode.slice(1, index1);
-            getDemandDList(this.form).then(response => {
-              this.form.saleList = response.data;
-              this.form.customerCode = "(" + response.data[0].customerCode + ")" + response.data[0].customerName
-              this.form.packingMaterialAssemblyCode = response.data[0].packingMaterialAssemblyCode
-              this.form.saleDemandCode = b;
-            });
-          }
-        }
-      }
-    },
-    //新增表格合计
-    getTotalPrice() {
-      for (var i = 0; i < this.form.saleList.length; i++) {
-        let a = this.form.saleList[i].saleNum * this.form.saleList[i].pricePricing;
-        this.form.saleList[i].subtotalMoney = Math.round(a * 100) / 100;
-      }
-    },
-    //新增页面添加按钮总价
-    getTotalPrice1() {
-      for (var i = 0; i < this.materialList.length; i++) {
-        let a = this.materialList[i].saleNum * this.materialList[i].pricePricing;
-        this.materialList[i].subtotalMoney = Math.round(a * 100) / 100;
-      }
-    },
-    //合计
-    getSummaries(param) {
-      this.getTotalPrice();
-      const {columns, data} = param;
-      const sums = [];
-      if (columns !== undefined) {
-
-        columns.forEach((column, index) => {
-          if (index === 0) {
-            sums[index] = '';
-            return;
-          } else if (index === 1) {
-            sums[index] = '';
-            return;
-          } else if (index === 2) {
-            sums[index] = '';
-            return;
-          } else if (index === 3) {
-            sums[index] = '';
-            return;
-          } else if (index === 4) {
-            sums[index] = '';
-            return;
-          }
-          if (this.showFlag) {
-            if (index === 5) {
-              sums[index] = '合计';
-              return;
-            } else if (index === 7) {
-              sums[index] = '';
-              return;
-            } else if (index === 8) {
-              sums[index] = '';
-              return;
-            }
-
-          } else {
-
-            if (index === 5) {
-              sums[index] = '';
-              return;
-            } else if (index === 6) {
-              sums[index] = '合计';
-              return;
-            } else if (index === 8) {
-              sums[index] = '';
-              return;
-            }
-          }
-          const values = data.map(item => Number(item[column.property]));
-          if (!values.every(value => isNaN(value))) {
-            sums[index] = values.reduce((prev, curr) => {
-              const value = Number(curr);
-              if (!isNaN(value)) {
-                return prev + curr;
-              } else {
-                return prev;
-              }
-
-            }, 0);
-            sums[index] = Math.round(sums[index] * 100) / 100;
-            this.form.totalMoney = sums[index]
-            sums[index] += ' 元';
-          }
-
-        });
-      }
-      return sums;
-
-    },
-    /** 记录分页之前的数据 */
-    getpage() {
-      if (this.pagelist.length === 0) {
-        this.pagelist = this.materialList
-      } else {
-        this.materialList.forEach(item => {
-          let num = 0
-          this.pagelist.some(val => {
-            num++
-            if (val.id === item.id) {
-              val = item
-            } else if (num === this.pagelist.length) {
-              this.pagelist.push(Object.assign({}, item))
-            }
-          })
-        })
-      }
-      var ids = [];
-      for (var i = 0; i < this.form.saleList.length; i++) {
-        ids.push(this.form.saleList[i].id)
-
-      }
-
-      if (this.form.orderType != '' && this.form.customerCode != '' && this.form.orderType != null && this.form.customerCode != null) {
-        let index = null;
-        for (var i = 0; i < this.form.customerCode.length; i++) {
-          if (this.form.customerCode[i] == ')') {
-            index = i;
-          }
-        }
-        this.queryParamsMaterialCode.ids = ids + '';
-        this.queryParamsMaterialCode.customerCode = this.form.customerCode.slice(1, index);
-        this.queryParamsMaterialCode.orderType = this.form.orderType;
-
-        this.loadingTable = true;
-        this.loadingTable = true;
-        SelectionChangeMaterial1(this.queryParamsMaterialCode).then(response => {
-          if (response.rows == [] || response.rows.length === 0) {
-
-            var ids = [];
-            for (var i = 0; i < this.form.saleList.length; i++) {
-              ids.push(this.form.saleList[i].id)
-            }
-            this.queryParamsMaterialCode.ids = ids + '';
-            SelectionChangeMaterial(this.queryParamsMaterialCode).then(r => {
-              this.materialList = r.rows;
-              this.totalMaterial = r.total;
-              this.loadingTable = false;
-              for (let c = 0; c < this.materialList.length; c++) {
-                for (let d = 0; d < this.pagelist.length; d++) {
-                  if (this.materialList[c].id === this.pagelist[d].id) {
-                    this.materialList[c] = this.pagelist[d]
-                  }
-                }
-              }
-            });
-          } else {
-            for (var i = 0; i < response.rows.length; i++) {
-              if (response.rows[i].pricePricing == 0) {
-                response.rows[i].pricePricing = '';
-
-              }
-            }
-            this.materialList = response.rows;
-            this.totalMaterial = response.total;
-            this.loadingTable = false;
-            for (let c = 0; c < this.materialList.length; c++) {
-              for (let d = 0; d < this.pagelist.length; d++) {
-                if (this.materialList[c].id === this.pagelist[d].id) {
-                  this.materialList[c] = this.pagelist[d]
-                }
-              }
-            }
-          }
-
-
-        });
-      }
     },
     // 查询新增页面添加物料按钮表格中的数据
     handleSelectionChangeMaterial() {
@@ -853,6 +538,10 @@ export default {
 
     /** 验证添加物料按钮表格数据完整性 */
     validateTableData() {
+      if (this.form.multipleSelection.length === 0) {
+        this.$modal.msgError("请输入指定载具的需求数量");
+        return false;
+      }
       for (var i = 0; i < this.form.multipleSelection.length; i++) {
         if (this.form.multipleSelection[i].demandNum == null || this.form.multipleSelection[i].demandNum == '') {
           this.$modal.msgError("请填写需求数量,操作失败");
@@ -877,6 +566,7 @@ export default {
     },
     /** 新增页面添加物料按钮表格确定按钮 */
     submitFormMaterial() {
+      this.form.multipleSelection = this.vehicleList.filter(item => item.demandNum !== null && item.demandNum !== '' && item.demandNum !== undefined);
       if (!this.validateTableData()) {
         return;
       }
@@ -902,16 +592,9 @@ export default {
         this.disOrde = false;
         if (valid) {
           if (this.row.id != null) {
-            if (this.billStatus === 2) {
-              this.$modal.msgError("操作失败,该订单已生成拣货单");
-              return;
-            }
             if (!this.validateTableData3()) {
-              // this.disOrde = false;
               return;
             }
-            ;
-            console.log(this.row)
             updateVehicleNeed(this.row).then(response => {
               this.$modal.msgSuccess("操作成功");
               this.open = false;
@@ -926,7 +609,12 @@ export default {
             if (this.form.totalMoney == null || this.form.totalMoney == '') {
               this.form.totalMoney = 0
             }
-            addOrder(this.form).then(response => {
+            // 组装其他字段
+            this.row.stockLocationName = this.stockLocationList.find(item => item.value === this.row.stockLocation).label;
+            for (let i = 0; i < this.row.list.length; i++) {
+              this.row.list[i].receiveOrderIdLine = i + 1;
+            }
+            addVehicleNeed(this.row).then(response => {
               this.$modal.msgSuccess("操作成功");
               this.disOrde = false;
               this.open = false;
@@ -981,19 +669,15 @@ export default {
     },
     /** 删除按钮操作 */
     handleDelete(row) {
-      if (this.billStatus == 0) {
-        const ids = [this.currentDataId];
-        this.$modal.confirm('是否确认删除').then(function () {
-          return delOrder(ids);
-        }).then(() => {
-          this.getList();
-          this.$modal.msgSuccess("删除成功");
-          this.cancel();
-        }).catch(() => {
-        });
-      } else {
-        this.$modal.msgError("操作失败,该订单已生成拣货单");
-      }
+      const ids = [this.currentDataId];
+      this.$modal.confirm('是否确认删除').then(function () {
+        return deleteVehicleNeed(ids);
+      }).then(() => {
+        this.getList();
+        this.$modal.msgSuccess("删除成功");
+        this.cancel();
+      }).catch(() => {
+      });
     },
     /** 导出按钮操作 */
     handleExport() {

@@ -27,6 +27,26 @@ export function updateVehicleNeed(data) {
   })
 }
 
+// 新增载具需求单
+export function addVehicleNeed(data) {
+  return request({
+    url: '/system/vehicle/need',
+    method: 'post',
+    data
+  })
+}
+
+// 删除载具需求单
+export function deleteVehicleNeed(ids) {
+  return request({
+    url: '/system/vehicle/need',
+    method: 'delete',
+    data: {
+      ids: ids
+    }
+  })
+}
+
 // 同步载具需求单到CMS
 export function syncToCms(data) {
   return request({
