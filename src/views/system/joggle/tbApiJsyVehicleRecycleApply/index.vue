@@ -130,7 +130,7 @@
 
         <el-row>
           <el-col :span="24">
-            <el-table border :data="form.detailList" v-loading="loading" :key="tableKey"  height="300">
+            <el-table border :data="form.tbApiJsyVehicleRecycleApplyDetails" v-loading="loading" :key="tableKey"  height="300">
               <el-table-column label="序号" align="center" type="index" width="50" />
               <el-table-column label="物料code" prop="materialCode" :show-overflow-tooltip="true" align="center"/>
               <el-table-column label="托盘号" prop="vehicleCode" :show-overflow-tooltip="true" align="center"/>
@@ -180,7 +180,7 @@ export default {
         sourceSystem: null,
       },
       form: {
-        detailList: [],
+        tbApiJsyVehicleRecycleApplyDetails: [],
       },
       open: false,
       dialogTitle: "",
