@@ -45,6 +45,11 @@
              style="font-style:italic;text-decoration:underline;">{{ scope.row.actualOutList[0].vehicleOrderCode }}</a>
         </template>
       </el-table-column>
+      <el-table-column label="TMS同步状态" align="center" prop="tmsSyncStatus" show-overflow-tooltip>
+        <template slot-scope="scope">
+          <dict-tag :options="dict.type.tb_vehicle_syncstatus" :value="scope.row.tmsSyncStatus" />
+        </template>
+      </el-table-column>
     </el-table>
 
     <pagination v-show="total > 0" :total="total" :page.sync="queryParams.pageNum" :limit.sync="queryParams.pageSize"
