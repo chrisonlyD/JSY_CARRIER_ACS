@@ -58,7 +58,7 @@
           <el-button v-if="addFlag" type="primary" icon="el-icon-plus" size="mini" @click="submitForm" :loading ="disOrde">生成载具需求单</el-button>
           <el-button v-if="showFlag" type="primary" icon="el-icon-edit" size="mini" @click="submitForm">保存修改</el-button>
           <el-button v-if="showFlag" type="primary" icon="el-icon-delete" size="mini"
-                     @click="handleDelete()">删除</el-button>
+                     @click="handleDelete">删除</el-button>
           <el-button type="primary" icon="el-icon-close" size="mini" @click="open=false">关闭</el-button>
           <el-divider style="margin: 0;"></el-divider>
         </el-col>
@@ -592,6 +592,11 @@ export default {
         this.disOrde = false;
         if (valid) {
           if (this.row.id != null) {
+            // 已经同步到CMS的不允许保存修改
+            if (this.row.cmsSyncStatus === '1') {
+              this.$modal.msgError("该单据已同步到CMS，不能修改");
+              return;
+            }
             if (!this.validateTableData3()) {
               return;
             }
@@ -668,7 +673,12 @@ export default {
       this.materialButten = false;
     },
     /** 删除按钮操作 */
-    handleDelete(row) {
+    handleDelete() {
+      // 已经同步到CMS的单据不允许删除
+      if (this.row.cmsSyncStatus === '1') {
+        this.$modal.msgError("该单据已同步到CMS，不能删除");
+        return;
+      }
       const ids = [this.currentDataId];
       this.$modal.confirm('是否确认删除').then(function () {
         return deleteVehicleNeed(ids);
