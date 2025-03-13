@@ -89,11 +89,13 @@
           <el-input v-model="form.purchaseOrderCode" disabled/>
         </el-form-item>
           </el-col>
+
           <el-col :span="12">
-        <el-form-item label="采购时间" prop="purchaseTime">
-          <el-date-picker v-model="form.purchaseTime" type="datetime" disabled style="width: 100%"/>
-        </el-form-item>
+            <el-form-item label="接收时间" prop="createTime">
+              <el-date-picker v-model="form.createTime" type="datetime" disabled style="width: 100%"/>
+            </el-form-item>
           </el-col>
+
         </el-row>
 
         <el-row>
@@ -125,8 +127,8 @@
 
         <el-row>
           <el-col :span="12">
-            <el-form-item label="来源系统" prop="systemSource">
-              <el-input v-model="form.systemSource" disabled/>
+            <el-form-item label="采购时间" prop="purchaseTime">
+              <el-date-picker v-model="form.purchaseTime" type="datetime" disabled style="width: 100%"/>
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -137,10 +139,11 @@
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="接收时间" prop="createTime">
-              <el-date-picker v-model="form.createTime" type="datetime" disabled style="width: 100%"/>
+            <el-form-item label="来源系统" prop="systemSource">
+              <el-input v-model="form.systemSource" disabled/>
             </el-form-item>
           </el-col>
+
           <el-col :span="12">
         <el-form-item label="备注" prop="remark">
           <el-input v-model="form.remark" type="textarea" placeholder="无备注" disabled/>

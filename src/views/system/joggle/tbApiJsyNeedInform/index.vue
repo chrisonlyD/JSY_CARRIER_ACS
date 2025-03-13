@@ -2,6 +2,15 @@
   <div class="app-container">
     <!-- 搜索区域 -->
     <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" label-width="100px">
+      <el-form-item label="订单号" prop="needOrderCode">
+        <el-input
+          v-model="queryParams.needOrderCode"
+          placeholder="请输入订单号"
+          clearable
+          @keyup.enter.native="handleQuery"
+          style="width: 200px"
+        />
+      </el-form-item>
       <el-form-item label="包材商名称" prop="customerName">
         <el-input
           v-model="queryParams.customerName"
@@ -11,10 +20,10 @@
           style="width: 200px"
         />
       </el-form-item>
-      <el-form-item label="来源系统" prop="systemSource">
+      <el-form-item label="包材名称" prop="packagingMaterialName">
         <el-input
-          v-model="queryParams.systemSource"
-          placeholder="请输入来源系统"
+          v-model="queryParams.packagingMaterialName"
+          placeholder="请输入包材名称"
           clearable
           @keyup.enter.native="handleQuery"
           style="width: 200px"
@@ -94,16 +103,42 @@
         </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="要货数量" prop="packagingMaterialQty">
-              <el-input-number v-model="form.packagingMaterialQty" :min="1" style="width: 100%" disabled/>
+            <el-form-item label="接收时间" prop="createTime" >
+              <el-date-picker
+                v-model="form.createTime"
+                type="datetime"
+                placeholder="选择日期时间"
+                style="width: 100%"
+                disabled
+              />
             </el-form-item>
           </el-col>
         </el-row>
 
         <el-row>
           <el-col :span="12">
-        <el-form-item label="包材code" prop="packagingMaterialCode">
-          <el-select v-model="form.packagingMaterialCode" placeholder="请选择包材" style="width: 100%" disabled>
+            <el-form-item label="期望到达时间" prop="arrivalTime" >
+              <el-date-picker
+                v-model="form.arrivalTime"
+                type="datetime"
+                placeholder="选择日期时间"
+                style="width: 100%"
+                disabled
+              />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+              <el-form-item label="要货数量" prop="packagingMaterialQty">
+                <el-input-number v-model="form.packagingMaterialQty" :min="1" style="width: 100%" disabled/>
+              </el-form-item>
+          </el-col>
+        </el-row>
+
+
+        <el-row>
+          <el-col :span="12">
+        <el-form-item label="包材商code" prop="packagingMaterialCode">
+          <el-select v-model="form.customerCode" placeholder="请选择包材商" style="width: 100%" disabled>
             <el-option
               v-for="item in materialOptions"
               :key="item.materialCode"
@@ -115,12 +150,12 @@
           </el-col>
           <el-col :span="12">
           <el-form-item label="包材商" prop="customerCode">
-            <el-select v-model="form.customerCode" placeholder="请选择包材商" style="width: 100%" disabled>
+            <el-select v-model="form.customerName" placeholder="请选择包材商" style="width: 100%" disabled>
               <el-option
                 v-for="item in customerOptions"
                 :key="item.customerCode"
                 :label="item.customerName"
-                :value="item.customerCode"
+                :value="item.customerName"
               />
             </el-select>
           </el-form-item>
@@ -129,34 +164,36 @@
 
         <el-row>
           <el-col :span="12">
-        <el-form-item label="期望到达时间" prop="arrivalTime" >
-          <el-date-picker
-            v-model="form.arrivalTime"
-            type="datetime"
-            placeholder="选择日期时间"
-            style="width: 100%"
-            disabled
-          />
-        </el-form-item>
+            <el-form-item label="包材code" prop="packagingMaterialCode">
+              <el-select v-model="form.packagingMaterialCode" placeholder="请选择包材" style="width: 100%" disabled>
+                <el-option
+                  v-for="item in materialOptions"
+                  :key="item.packagingMaterialCode"
+                  :label="item.packagingMaterialCode"
+                  :value="item.packagingMaterialCode"
+                />
+              </el-select>
+            </el-form-item>
           </el-col>
           <el-col :span="12">
-        <el-form-item label="来源系统" prop="systemSource">
-          <el-input v-model="form.systemSource" placeholder="请输入来源系统" disabled />
-        </el-form-item>
+            <el-form-item label="包材" prop="customerCode">
+              <el-select v-model="form.packagingMaterialName" placeholder="请选择包材" style="width: 100%" disabled>
+                <el-option
+                  v-for="item in customerOptions"
+                  :key="item.packagingMaterialName"
+                  :label="item.packagingMaterialName"
+                  :value="item.packagingMaterialName"
+                />
+              </el-select>
+            </el-form-item>
           </el-col>
         </el-row>
 
 
         <el-row>
           <el-col :span="12">
-            <el-form-item label="接收时间" prop="createTime" >
-              <el-date-picker
-                v-model="form.createTime"
-                type="datetime"
-                placeholder="选择日期时间"
-                style="width: 100%"
-                disabled
-              />
+            <el-form-item label="来源系统" prop="systemSource">
+              <el-input v-model="form.systemSource" placeholder="请输入来源系统" disabled />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -203,7 +240,8 @@ export default {
         pageNum: 1,
         pageSize: 10,
         customerName: undefined,
-        systemSource: undefined
+        packagingMaterialName: undefined,
+        needOrderCode: undefined,
       },
       // 表单参数
       form: {},

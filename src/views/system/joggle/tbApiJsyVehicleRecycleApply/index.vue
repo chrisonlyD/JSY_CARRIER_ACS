@@ -2,8 +2,8 @@
   <div class="app-container">
     <!-- 查询条件 -->
     <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" label-width="80px">
-      <el-form-item label="物料CODE">
-        <el-input v-model="queryParams.materialCode" placeholder="请输入物料CODE" clearable />
+      <el-form-item label="物料code">
+        <el-input v-model="queryParams.materialCode" placeholder="请输入物料code" clearable />
       </el-form-item>
       <el-form-item label="酒厂名称">
         <el-input v-model="queryParams.wineryName" placeholder="请输入酒厂名称" clearable />
@@ -21,16 +21,16 @@
     <el-table :data="recycleList" v-loading="loading" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="55" />
       <el-table-column label="序号" align="center" type="index" width="50" />
-      <el-table-column label="载具回收申请单编码" prop="recycleApplyCode" :show-overflow-tooltip="true" align="center">
+      <el-table-column label="申请单编码" prop="recycleApplyCode" :show-overflow-tooltip="true" align="center">
         <template slot-scope="scope">
           <a href="javascript:void(0)" @click="handleView(scope.row)" style="text-decoration:underline;">
             {{ scope.row.recycleApplyCode }}
           </a>
         </template>
       </el-table-column>
-      <el-table-column label="物料CODE" prop="materialCode" :show-overflow-tooltip="true" align="center"/>
+      <el-table-column label="物料code" prop="materialCode" :show-overflow-tooltip="true" align="center"/>
       <el-table-column label="物料总数量" prop="materialQty" :show-overflow-tooltip="true" align="center"/>
-      <el-table-column label="酒厂CODE" prop="wineryCode" :show-overflow-tooltip="true" align="center"/>
+      <el-table-column label="酒厂code" prop="wineryCode" :show-overflow-tooltip="true" align="center"/>
       <el-table-column label="酒厂名称" prop="wineryName" :show-overflow-tooltip="true" align="center"/>
       <el-table-column label="来源系统" prop="sourceSystem" :show-overflow-tooltip="true" align="center"/>
 <!--      <el-table-column label="操作" align="center" width="120">-->
@@ -55,45 +55,52 @@
 
         <el-row>
           <el-col :span="12">
-            <el-form-item label="载具回收申请单编码">
+            <el-form-item label="申请单编码">
               <el-input v-model="form.recycleApplyCode" disabled />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="物料CODE">
+          <el-form-item label="接收时间" prop="createTime">
+            <el-date-picker v-model="form.createTime" type="datetime" disabled style="width: 100%"/>
+          </el-form-item>
+        </el-col>
+        </el-row>
+
+        <el-row>
+          <el-col :span="12">
+            <el-form-item label="物料code">
               <el-input v-model="form.materialCode" disabled />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="物料总数量">
+              <el-input v-model="form.materialQty" disabled />
             </el-form-item>
           </el-col>
         </el-row>
 
         <el-row>
           <el-col :span="12">
-            <el-form-item label="物料总数量">
-              <el-input v-model="form.materialQty" disabled />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
             <el-form-item label="酒厂CODE">
               <el-input v-model="form.wineryCode" disabled />
             </el-form-item>
           </el-col>
-        </el-row>
-        <el-row>
           <el-col :span="12">
             <el-form-item label="酒厂名称">
               <el-input v-model="form.wineryName" disabled />
             </el-form-item>
           </el-col>
+        </el-row>
+
+        <el-row>
           <el-col :span="12">
             <el-form-item label="来源系统">
               <el-input v-model="form.sourceSystem" disabled />
             </el-form-item>
           </el-col>
-        </el-row>
-        <el-row>
           <el-col :span="12" >
             <el-form-item label="备注">
-              <el-input v-model="form.remark" disabled  />
+              <el-input v-model="form.remark" type="textarea" placeholder="无备注" disabled  />
             </el-form-item>
           </el-col>
         </el-row>
@@ -125,7 +132,7 @@
           <el-col :span="24">
             <el-table border :data="form.detailList" v-loading="loading" :key="tableKey"  height="300">
               <el-table-column label="序号" align="center" type="index" width="50" />
-              <el-table-column label="物料CODE" prop="materialCode" :show-overflow-tooltip="true" align="center"/>
+              <el-table-column label="物料code" prop="materialCode" :show-overflow-tooltip="true" align="center"/>
               <el-table-column label="托盘号" prop="vehicleCode" :show-overflow-tooltip="true" align="center"/>
 <!--              开始时间-->
               <el-table-column label="开始时间" prop="startTime" :show-overflow-tooltip="true" align="center"/>

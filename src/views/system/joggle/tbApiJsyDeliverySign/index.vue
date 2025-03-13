@@ -34,12 +34,12 @@
           </a>
         </template>
       </el-table-column>
-      <el-table-column label="送货包材商CODE" prop="customerCode" :show-overflow-tooltip="true" />
-      <el-table-column label="送货包材商名称" prop="customerName" :show-overflow-tooltip="true" />
-      <el-table-column label="签收酒厂code" prop="wineryCode" :show-overflow-tooltip="true" />
-      <el-table-column label="签收酒厂名称" prop="wineryName" :show-overflow-tooltip="true" />
-      <el-table-column label="送货单来源系统" prop="systemSource" :show-overflow-tooltip="true" />
-      <el-table-column label="签收类型" prop="signType" :show-overflow-tooltip="true" :formatter="formatSignType" />
+      <el-table-column label="包材商code" prop="customerCode" :show-overflow-tooltip="true" align="center" />
+      <el-table-column label="包材商名称" prop="customerName" :show-overflow-tooltip="true" align="center"/>
+      <el-table-column label="签收酒厂code" prop="wineryCode" :show-overflow-tooltip="true" align="center"/>
+      <el-table-column label="签收酒厂名称" prop="wineryName" :show-overflow-tooltip="true" align="center"/>
+      <el-table-column label="送货单来源系统" prop="systemSource" :show-overflow-tooltip="true" align="center"/>
+      <el-table-column label="签收类型" prop="signType" :show-overflow-tooltip="true" :formatter="formatSignType" align="center"/>
       <el-table-column label="备注" prop="remark" :show-overflow-tooltip="true" />
     </el-table>
 
@@ -53,7 +53,7 @@
 
     <!-- 添加或修改对话框 -->
     <el-dialog :title="dialogTitle" :visible.sync="open" width="60%" append-to-body :close-on-click-modal="false"  @submit.native.prevent>
-      <el-form :model="form" :rules="rules" ref="form" label-width="80px">
+      <el-form :model="form" :rules="rules" ref="form" label-width="120px">
         <el-row>
           <el-col :span="12">
         <el-form-item label="送货单" prop="deliveryCode" label-width="120px">
@@ -61,21 +61,34 @@
         </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="送货单来源系统" prop="systemSource" label-width="120px">
-              <el-input v-model="form.systemSource" disabled/>
+            <el-form-item label="内向交货单号" prop="inDeliveryCode" label-width="120px">
+              <el-input v-model="form.inDeliveryCode" disabled/>
             </el-form-item>
           </el-col>
         </el-row>
 
         <el-row>
           <el-col :span="12">
-            <el-form-item label="送货包材商CODE" prop="customerCode" label-width="120px">
+            <el-form-item label="内向交货单行号" prop="inDeliveryLine" label-width="120px">
+              <el-input v-model="form.inDeliveryLine" disabled/>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="签收类型" prop="signType" label-width="120px" >
+              <el-input :value="getSignTypeText(form.signType)" disabled />
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row>
+          <el-col :span="12">
+            <el-form-item label="包材商code" prop="customerCode" label-width="120px">
               <el-input v-model="form.customerCode" disabled/>
             </el-form-item>
           </el-col>
 
           <el-col :span="12">
-        <el-form-item label="送货包材商名称" prop="customerName" label-width="120px">
+        <el-form-item label="包材商名称" prop="customerName" label-width="120px">
           <el-input v-model="form.customerName" disabled/>
         </el-form-item>
           </el-col>
@@ -97,17 +110,24 @@
 
         <el-row>
           <el-col :span="12">
-        <el-form-item label="签收类型" prop="signType" label-width="120px" >
-          <el-input :value="getSignTypeText(form.signType)" disabled />
-        </el-form-item>
+            <el-form-item label="送货单来源系统" prop="systemSource" label-width="120px">
+              <el-input v-model="form.systemSource" disabled/>
+            </el-form-item>
           </el-col>
           <el-col :span="12">
-        <el-form-item label="备注" prop="remark" label-width="120px">
-          <el-input v-model="form.remark" disabled/>
-        </el-form-item>
+            <el-form-item label="接收时间" prop="createTime">
+              <el-date-picker v-model="form.createTime" type="datetime" disabled style="width: 100%"/>
+            </el-form-item>
           </el-col>
         </el-row>
 
+        <el-row>
+          <el-col :span="12">
+            <el-form-item label="备注" prop="remark">
+              <el-input v-model="form.remark" type="textarea" placeholder="无备注" disabled />
+            </el-form-item>
+          </el-col>
+        </el-row>
         <el-row>
           <el-col :span="24">
             <el-row>
