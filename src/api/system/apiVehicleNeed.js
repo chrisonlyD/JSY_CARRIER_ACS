@@ -55,3 +55,12 @@ export function syncToCms(data) {
     data
   })
 }
+
+// 获取包材商送货单列表
+export function getDeliveryList(data) {
+  return request({
+    url: '/pda/jsy/getSrmPackagingDeliveryInfo',
+    method: 'post',
+    data
+  })
+}
