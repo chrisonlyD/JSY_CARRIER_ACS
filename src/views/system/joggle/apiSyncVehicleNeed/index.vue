@@ -16,8 +16,12 @@
         <el-button type="primary" plain icon="el-icon-plus" size="mini" @click="handleAdd">新增</el-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button type="primary" icon="el-icon-remove-outline" size="mini" @click="handleSyncToCms()"
+        <el-button type="primary" icon="el-icon-refresh" size="mini" @click="handleSyncToCms()"
                    :disabled="multiple" :loading="syncLoading">同步到CMS</el-button>
+      </el-col>
+      <el-col :span="1.5">
+        <el-button type="success" icon="el-icon-refresh" size="mini" @click="handleSyncToTms()"
+                   :disabled="multiple" :loading="syncLoading">同步到TMS</el-button>
       </el-col>
       <right-toolbar :showSearch.sync="showSearch" @queryTable="getList"></right-toolbar>
     </el-row>
@@ -53,19 +57,22 @@
       </el-table-column>
       <el-table-column label="TMS入场申请" align="center" prop="tmsCarIn" show-overflow-tooltip>
         <template slot-scope="scope">
-          <a v-if="scope.row.tmsCarIn"
-             href="javascript:void(0);" @click="handleActualOut(scope.row)"
-             style="font-style:italic;text-decoration:underline;">{{ scope.row.tmsCarIn }}</a>
+          <a v-if="scope.row.srmDeliveryId"
+             href="javascript:void(0);" @click="handleTmsCarIn(scope.row)"
+             style="font-style:italic;text-decoration:underline;"> 已绑定包材商送货单 </a>
+          <a v-else-if="scope.row.docNo && scope.row.carNumber"
+             href="javascript:void(0);" @click="handleTmsCarIn(scope.row)"
+            style="font-style:italic;text-decoration:underline;">{{ scope.row.docNo }} / {{ scope.row.carNumber }}</a>
           <a v-else
-             href="javascript:void(0);" @click="handleActualOut(scope.row)"
-             style="font-style:italic;text-decoration:underline;"> 未填写车辆入场申请 </a>
+            href="javascript:void(0);" @click="handleTmsCarIn(scope.row)"
+            style="font-style:italic;text-decoration:underline;"> 未填写车辆入场申请 </a>
         </template>
       </el-table-column>
       <el-table-column label="TMS绑定送货包材入场" align="center" prop="srmPackagingDelivery" show-overflow-tooltip>
         <template slot-scope="scope">
-          <a v-if="scope.row.srmPackagingDelivery"
+          <a v-if="scope.row.srmDeliveryId"
              href="javascript:void(0);" @click="handleBindingDelivery(scope.row)"
-             style="font-style:italic;text-decoration:underline;">{{ scope.row.srmPackagingDelivery }}</a>
+             style="font-style:italic;text-decoration:underline;">{{ scope.row.docNo }} / {{ scope.row.carNumber }}</a>
           <a v-else
              href="javascript:void(0);" @click="handleBindingDelivery(scope.row)"
              style="font-style:italic;text-decoration:underline;"> 未绑定包材商送货单 </a>
@@ -83,7 +90,7 @@
       <el-row>
         <el-col :span="24">
           <el-button v-if="addFlag" type="primary" icon="el-icon-plus" size="mini" @click="submitForm" :loading ="disOrde">生成载具需求单</el-button>
-          <el-button v-if="showFlag" type="primary" icon="el-icon-edit" size="mini" @click="submitForm">保存修改</el-button>
+          <el-button v-if="showFlag" type="primary" icon="el-icon-edit" size="mini" @click="submitForm" :loading="updateLoading">保存修改</el-button>
           <el-button v-if="showFlag" type="primary" icon="el-icon-delete" size="mini"
                      @click="handleDelete">删除</el-button>
           <el-button type="primary" icon="el-icon-close" size="mini" @click="open=false">关闭</el-button>
@@ -120,6 +127,7 @@
           <el-table-column label="物料编码" align="center" key="materialCode" prop="materialCode" show-overflow-tooltip />
           <el-table-column label="物料名称" align="center" key="materialName" prop="materialName" show-overflow-tooltip />
           <el-table-column label="需求数量" align="center" key="qty" prop="qty"/>
+          <el-table-column label="单位" align="center" key="unit" prop="unit"/>
         </el-table>
       </el-form>
       <br>
@@ -185,7 +193,7 @@
         <el-table-column label="单位" align="center" key="Unit" prop="Unit" show-overflow-tooltip />
         <el-table-column label="需求数量" align="center" key="demandNum" prop="demandNum" show-overflow-tooltip>
           <template slot-scope="scope">
-            <el-input v-model="scope.row.demandNum" maxlength="10" type="text" size="small"
+            <el-input v-model="scope.row.demandNum" maxlength="10" type="number" size="small"
                       placeholder="请输入整数" required />
           </template>
         </el-table-column>
@@ -197,7 +205,8 @@
 
       <el-form size="small" :inline="true" v-show="showSearch">
         <el-form-item>
-          <el-button type="primary" @click="submitFormMaterial" size="mini" icon="el-icon-circle-check">确 定 </el-button>
+          <el-button type="primary" @click="submitFormDelivery" size="mini" icon="el-icon-circle-check"
+                     :loading="bindDeliveryLoading">确 定 </el-button>
         </el-form-item>
         <el-form-item label="送货单号:" >
           <el-input v-model="queryParamsDelivery.docNo" placeholder="送货单号" clearable
@@ -209,7 +218,8 @@
         </el-form-item>
 
       </el-form>
-      <el-table border :data="deliveryList" v-loading="loadingTable" height="480" :row-key="getrowkeys"  ref="table">
+      <el-table border :data="deliveryList" v-loading="loadingTable" height="480" :row-key="getrowkeys" ref="deliveryTable"
+              @selection-change="handleSelectionChangeDelivery">
         <el-table-column type="selection" min-width="55" align="center" />
         <el-table-column type="index" label="序号" min-width="55" align="center" />
         <el-table-column label="送货单号" align="center" key="docNo" prop="docNo" show-overflow-tooltip>
@@ -227,52 +237,53 @@
       <pagination v-show="deliveryListTotal > 0" :total="deliveryListTotal" :page.sync="queryParamsDelivery.pageNum" :limit.sync="queryParamsDelivery.pageSize"
                   @pagination="handleBindingDelivery" />
     </el-dialog>
-    <!-- 绑定包材商送货单页面查看送货单详情弹出框 -->
+    <!-- 送货单详情及车辆入场信息弹出框 -->
     <el-dialog center :title="title" :visible.sync="openDeliveryDetail" width="85%" append-to-body align="center"
                :close-on-click-modal="false" @submit.native.prevent>
       <el-row>
         <el-col :span="24">
+          <el-button type="primary" icon="el-icon-edit" size="mini" @click="submitTmsForm">保存修改</el-button>
           <el-button type="primary" icon="el-icon-close" size="mini" @click="openDeliveryDetail = false">关闭</el-button>
           <el-divider style="margin: 0;"></el-divider>
         </el-col>
       </el-row>
-      <el-form ref="form" :model="deliveryRow" label-width="90px">
+      <el-form ref="tmsForm" :model="row" label-width="100px" :rules="tmsRules">
         <el-row :gutter="24">
           <el-col :span="6">
             <el-form-item label="送货单编号" prop="docNo" >
-              <el-input v-model="deliveryRow.docNo" disabled />
+              <el-input v-model="row.docNo" disabled />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="唯一码" prop="uniCode" >
-              <el-input v-model="deliveryRow.uniCode" disabled />
+              <el-input v-model="row.uniCode" disabled />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="订单类型编码" prop="sType" >
-              <el-input v-model="deliveryRow.sType" disabled />
+              <el-input v-model="row.sType" disabled />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="订单类型名称" prop="sTypeName" >
-              <el-input v-model="deliveryRow.sTypeName" disabled />
+              <el-input v-model="row.sTypeName" disabled />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="24">
           <el-col :span="6">
             <el-form-item label="供应商编码" prop="supplierNum">
-              <el-input v-model="deliveryRow.supplierNum" disabled />
+              <el-input v-model="row.supplierNum" disabled />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="供应商名称" prop="supplierName">
-              <el-input v-model="deliveryRow.supplierName" disabled />
+              <el-input v-model="row.supplierName" disabled />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="操作类型" prop="opType">
-              <el-select v-model="deliveryRow.opType" style="width:100%" disabled>
+              <el-select v-model="row.opType" style="width:100%" :disabled="tmsDisabled">
                 <el-option key=""       label="请选择"         value="" />
                 <el-option v-for="item in opTypeList" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
@@ -280,116 +291,116 @@
           </el-col>
           <el-col :span="6">
             <el-form-item label="发货人" prop="shipper">
-              <el-input v-model="deliveryRow.shipper" disabled />
+              <el-input v-model="row.shipper" disabled />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="24">
           <el-col :span="6">
             <el-form-item label="发货电话" prop="shipperPhone">
-              <el-input v-model="deliveryRow.shipperPhone" disabled />
+              <el-input v-model="row.shipperPhone" disabled />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="发货地址" prop="shipAddress">
-              <el-input v-model="deliveryRow.shipAddress" disabled />
+              <el-input v-model="row.shipAddress" disabled />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="省（发货）" prop="shipProvince">
-              <el-input v-model="deliveryRow.shipProvince" disabled />
+              <el-input v-model="row.shipProvince" disabled />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="市（发货）" prop="shipCity">
-              <el-input v-model="deliveryRow.shipCity" disabled />
+              <el-input v-model="row.shipCity" disabled />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="24">
           <el-col :span="6">
             <el-form-item label="区（发货）" prop="shipArea">
-              <el-input v-model="deliveryRow.shipArea" disabled />
+              <el-input v-model="row.shipArea" disabled />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="街道(发货)" prop="shipTown">
-              <el-input v-model="deliveryRow.shipTown" disabled />
+              <el-input v-model="row.shipTown" disabled />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="收货人电话" prop="cContact">
-              <el-input v-model="deliveryRow.cContact" disabled />
+              <el-input v-model="row.cContact" :disabled="tmsDisabled" />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="收货人地址" prop="cAddress">
-              <el-input v-model="deliveryRow.cAddress" disabled />
+              <el-input v-model="row.cAddress" disabled />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="24">
           <el-col :span="6">
             <el-form-item label="收货联系人" prop="cMan">
-              <el-input v-model="deliveryRow.cMan" disabled />
+              <el-input v-model="row.cMan" :disabled="tmsDisabled" />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="制单人" prop="maker">
-              <el-input v-model="deliveryRow.maker" disabled />
+              <el-input v-model="row.maker" disabled />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="制单日期" prop="makerTime">
-              <el-input v-model="deliveryRow.makerTime" disabled />
+              <el-input v-model="row.makerTime" disabled />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="发货单备注" prop="description">
-              <el-input v-model="deliveryRow.description" disabled />
+              <el-input v-model="row.description" :disabled="tmsDisabled" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="24">
           <el-col :span="6">
             <el-form-item label="承运单号" prop="logisticsCarrierDocNo">
-              <el-input v-model="deliveryRow.logisticsCarrierDocNo" disabled />
+              <el-input v-model="row.logisticsCarrierDocNo" disabled />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="承运商名称" prop="carrier">
-              <el-input v-model="deliveryRow.carrier" disabled />
+              <el-input v-model="row.carrier" disabled />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="运输信息行号" prop="tDocLine">
-              <el-input v-model="deliveryRow.tDocLine" disabled />
+              <el-input v-model="row.tDocLine" disabled />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="司机名" prop="driver">
-              <el-input v-model="deliveryRow.driver" disabled />
+              <el-input v-model="row.driver" :disabled="tmsDisabled" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row :gutter="24">
           <el-col :span="6">
             <el-form-item label="司机联系电话" prop="driverPhone">
-              <el-input v-model="deliveryRow.driverPhone" disabled />
+              <el-input v-model="row.driverPhone" :disabled="tmsDisabled" />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="车牌号" prop="carNumber">
-              <el-input v-model="deliveryRow.carNumber" disabled />
+              <el-input v-model="row.carNumber" :disabled="tmsDisabled" />
             </el-form-item>
           </el-col>
           <el-col :span="6">
             <el-form-item label="挂车车牌号" prop="carNumber2">
-              <el-input v-model="deliveryRow.carNumber2" disabled />
+              <el-input v-model="row.carNumber2" :disabled="tmsDisabled" />
             </el-form-item>
           </el-col>
         </el-row>
-        <el-table border :data="deliveryRow.list"  style="margin-top: 10px;">
+        <el-table border :data="row.list"  style="margin-top: 10px;">
           <el-table-column type="index" label="序号" min-width="55" align="center"/>
           <el-table-column label="采购订单号" align="center" key="poNo" prop="poNo" show-overflow-tooltip width="100px"/>
           <el-table-column label="单据行号" align="center" key="docLine" prop="docLine" show-overflow-tooltip />
@@ -402,9 +413,26 @@
           <el-table-column label="本次送货数量" align="center" key="shipNum" prop="shipNum" show-overflow-tooltip />
           <el-table-column label="单位" align="center" key="mUnit" prop="mUnit" show-overflow-tooltip />
           <el-table-column label="期望发货时间" align="center" key="expectedTakeOutTime" prop="expectedTakeOutTime" show-overflow-tooltip />
-          <el-table-column label="期望收货时间" align="center" key="expectedTakeInTime" prop="expectedTakeInTime" show-overflow-tooltip />
-          <el-table-column label="收货仓库编码" align="center" key="site" prop="site" show-overflow-tooltip />
-          <el-table-column label="收货仓库名称" align="center" key="siteName" prop="siteName" show-overflow-tooltip />
+          <el-table-column label="期望收货时间" align="center" key="expectedTakeInTime" prop="expectedTakeInTime" width="120px">
+            <template slot-scope="scope">
+              <el-date-picker v-model="scope.row.expectedTakeInTime" type="date" placeholder="请选择日期" :disabled="tmsDisabled"
+                @change="row.list.forEach(item => item.expectedTakeInTime = scope.row.expectedTakeInTime)" />
+            </template>
+          </el-table-column>
+          <el-table-column label="收货仓库编码" align="center" key="site" prop="site" show-overflow-tooltip width="120px">
+            <template slot-scope="scope">
+              <el-select v-model="scope.row.site" :disabled="tmsDisabled && scope.row.owner !== '1000'" placeholder="请选择仓库" @change="handleSiteChange(scope.row.site)">
+                <el-option v-for="item in warehouseList" :key="item.value" :label="item.value" :value="item.value" />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column label="收货仓库名称" align="center" key="siteName" prop="siteName" show-overflow-tooltip width="120px">
+            <template slot-scope="scope">
+              <el-select v-model="scope.row.siteName" :disabled="tmsDisabled && scope.row.owner !== '1000'" placeholder="请选择仓库" @change="handleSiteNameChange(scope.row.siteName)">
+                <el-option v-for="item in warehouseList" :key="item.label" :label="item.label" :value="item.label" />
+              </el-select>
+            </template>
+          </el-table-column>
           <el-table-column label="下单工厂编码" align="center" key="owner" prop="owner" show-overflow-tooltip />
           <el-table-column label="下单工厂名称" align="center" key="ownerName" prop="ownerName" show-overflow-tooltip />
           <el-table-column label="内向交货单号" align="center" key="inwardDeliveryNo" prop="inwardDeliveryNo" show-overflow-tooltip width="100px"/>
@@ -423,7 +451,9 @@ import {
   addVehicleNeed,
   syncToCms,
   deleteVehicleNeed,
-  getDeliveryList
+  getDeliveryList,
+  bindDelivery,
+  syncToTms
 } from "@/api/system/apiVehicleNeed";
 import { SelectionChangeMaterial } from "@/api/system/sale/demand";
 import { selectAllByTemplateCode} from "@/api/system/groupTemplate"
@@ -563,13 +593,34 @@ export default {
       },
       // 包材商送货单详情弹窗
       openDeliveryDetail: false,
-      // 当前送货单详情
-      deliveryRow: {},
       // 操作类型列表
       opTypeList: [
         {label: "新增 / 更新", value: "0"},
         {label: "取消", value: "2"},
-      ]
+      ],
+      // 已选中的包材商送货单列表
+      deliverySelectedList: [],
+      // 绑定包材商送货单按钮加载
+      bindDeliveryLoading: false,
+      // tms入场申请字段校验你
+      tmsRules: {
+        "opType": [{required: true, message: "请选择操作类型", trigger: "change"}],
+        "cContact": [{required: true, message: "请输入收货人联系电话", trigger: "blur"}],
+        "cMan": [{required: true, message: "请输入收货人姓名", trigger: "blur"}],
+        "driver": [{required: true, message: "请输入司机姓名", trigger: "blur"}],
+        "driverPhone": [{required: true, message: "请输入司机电话", trigger: "blur"}],
+        "carNumber": [{required: true, message: "请输入车牌号", trigger: "blur"}],
+      },
+      // 填写tms入场申请禁用
+      tmsDisabled: true,
+      // 更新加载
+      updateLoading: false,
+      // 仓库列表
+      warehouseList: [
+        {label: "东厂区 / 4201", value: "4201"},
+        {label: "东厂区 / 4101", value: "4101"},
+        {label: "南厂区 / 南厂包材一库待检区", value: "3106"},
+      ],
     };
   },
   created() {
@@ -580,6 +631,25 @@ export default {
     this.releaseClash();
   },
   methods: {
+    // 仓库改变事件
+    handleSiteChange(value) {
+      this.row.list.forEach(item => {
+        if (item.owner === '1000') {
+          item.siteName = this.warehouseList.find(item => item.value === value).label
+          item.site = value
+        }
+      })
+    },
+    // 仓库改变事件
+    handleSiteNameChange(label) {
+      this.row.list.forEach(item => {
+        if (item.owner === '1000') {
+          item.site = this.warehouseList.find(item => item.label === label).value
+          item.siteName = label
+        }
+      })
+    },
+    // 同步到CMS
     async handleSyncToCms() {
       if (this.ids.length > 1) {
         this.$modal.msgError("同时只能处理一条单据");
@@ -615,6 +685,87 @@ export default {
         this.syncLoading = false;
       })
     },
+    // 同步到TMS
+    async handleSyncToTms() {
+      if (this.ids.length > 1) {
+        this.$modal.msgError("同时只能处理一条单据");
+        return
+      }
+      try {
+        await this.$modal.confirm('是否确认同步到TMS');
+      } catch (error) {
+        return;
+      }
+      const id = this.ids[0];
+      const row = this.vehicleNeedList.find(item => item.id === id);
+      for (let i = 0; i < row.list.length; i++) {
+        if (!row.list[i].site || !row.list[i].siteName || !row.list[i].expectedTakeInTime) {
+          this.$modal.msgError("请完整填写该单据的TMS车辆入场信息");
+          return;
+        }
+      }
+      // 封装TMS入场申请数据
+      const body = {
+        "receiveOrderID": row.receiveOrderId,
+        "DOCNO": row.docNo,
+        "UNI_CODE": row.uniCode,
+        "STYPE": row.sType,
+        "STYPENAME": row.sTypeName,
+        "SUPPLIERNUM": row.supplierNum,
+        "SUPPLIERNAME": row.supplierName,
+        "OPTYPE": row.opType,
+        "SHIPPER": row.shipper,
+        "SHIPPER_PHONE": row.shipperPhone,
+        "SHIP_ADDRESS": row.shipAddress,
+        "SHIP_PROVINCE": row.shipProvince,
+        "SHIP_CITY": row.shipCity,
+        "SHIP_AREA": row.shipArea,
+        "SHIP_TOWN": row.shipTown,
+        "CCONTACT": row.cContact,
+        "CADDRESS": row.cAddress,
+        "CMAN": row.cMan,
+        "MAKER": row.maker,
+        "MAKERTIME": row.makerTime,
+        "DESCRIPTION": row.description,
+        "LOGISTICS_CARRIER_DOCNO": row.logisticsCarrierDocNo,
+        "CARRIER": row.carrier,
+        "TDOCLINE": row.tDocLine,
+        "DRIVER": row.driver,
+        "DRIVER_PHONE": row.driverPhone,
+        "CARNUMBER": row.carNumber,
+        "CARNUMBER_2": row.carNumber2,
+        "Line": row.list.map(item => ({
+          "PONO": item.poNo,
+          "DOCLINE": item.docLine,
+          "DOCNO": item.docNo,
+          "STYPE": item.sType,
+          "STYPENAME": item.sTypeName,
+          "MATERNUM": item.materNum,
+          "MATERNAME": item.materName,
+          "SPECS": item.specs,
+          "BATCH": item.batch,
+          "PLANNUM": item.planNum,
+          "ALLOTNUM": item.allotNum,
+          "SHIPNUM": item.shipNum,
+          "MUNIT": item.mUnit,
+          "EXPECTED_TAKEOUT_TIME": item.expectedTakeOutTime,
+          "EXPECTED_TAKEIN_TIME": item.expectedTakeInTime,
+          "SITE": item.site,
+          "SITENAME": item.siteName,
+          "OWNER": item.owner,
+          "OWNERNAME": item.ownerName,
+          "INWARD_DELIVERYNO": item.inwardDeliveryNo,
+        }))
+      }
+      this.syncLoading = true;
+      syncToTms(body).then(response => {
+        this.$modal.msgSuccess("同步成功");
+        this.getList();
+      }).finally(() => {
+        this.syncLoading = false;
+      })
+    },
+
     stockLocationChange() {
       this.row.list = []
     },
@@ -677,6 +828,13 @@ export default {
       this.single = selection.length !== 1
       this.multiple = !selection.length
     },
+    // 包材商送货单多选框选中数据
+    handleSelectionChangeDelivery(selection) {
+      console.log(selection)
+      this.deliverySelectedList = [];
+      this.deliverySelectedList = selection;
+      console.log(this.deliverySelectedList)
+    },
     /** 新增按钮操作 */
     handleAdd() {
       this.reset();
@@ -712,13 +870,15 @@ export default {
       this.title = "修改载具需求单";
       const id = row.id || this.ids
       this.row = JSON.parse(JSON.stringify(row));
+      // 移除SRM推送的数据
+      this.row.list = this.row.list.filter(item => item.createBy !== 'SRM');
       this.billStatus = row.billStatus;
       this.currentDataId = id;
     },
     /** 查看实际出库 */
     async handleActualOut(row) {
       this.openActualOut = true;
-      this.title = "实际出库信息";
+      this.title = "CMS实际出库信息";
       this.row = JSON.parse(JSON.stringify(row));
     },
     //新增页面添加物料操作按钮
@@ -745,7 +905,8 @@ export default {
       })
     },
     // 点击绑定包材商送货单按钮
-    async handleBindingDelivery() {
+    async handleBindingDelivery(row) {
+      this.row = JSON.parse(JSON.stringify(row));
       this.openBindingDelivery = true;
       this.titleMaterial = "绑定包材商送货单";
       this.loadingTable = true;
@@ -756,14 +917,42 @@ export default {
         this.loadingTable = false;
       });
       this.$nextTick(() => {
-        this.$refs.table.clearSelection(); //清除之前的选中状态
+        this.$refs.deliveryTable.clearSelection(); //清除之前的选中状态
+        this.deliverySelectedList = [];
+        // 如果绑定了送货单，则默认选择该单据
+        if (this.row.srmDeliveryId) {
+          const delivery = this.deliveryList.find(item => item.id === this.row.srmDeliveryId);
+          if (delivery) {
+            if (delivery) {
+              this.$refs.deliveryTable.toggleRowSelection(delivery, true);
+            }
+          }
+        }
       })
     },
     // 点击绑定包材商送货单号查看详情
-    async handleDeliveryDetail(row) {
-      this.deliveryRow = JSON.parse(JSON.stringify(row));
+    handleDeliveryDetail(row) {
+      this.$nextTick(() => {
+        this.$refs.tmsForm.clearValidate();
+      })
+      this.tmsDisabled = true;
+      this.row = JSON.parse(JSON.stringify(row));
       this.openDeliveryDetail = true;
       this.title = "包材商送货单详情";
+    },
+    // 点击填写车辆入场申请信息按钮
+    async handleTmsCarIn(row) {
+      this.$nextTick(() => {
+        this.$refs.tmsForm.clearValidate();
+      })
+      if (row.srmDeliveryId) {
+        this.tmsDisabled = true;
+      } else {
+        this.tmsDisabled = false;
+      }
+      this.row = JSON.parse(JSON.stringify(row));
+      this.openDeliveryDetail = true;
+      this.title = "车辆入场信息详情";
     },
     // 查询新增页面添加物料按钮表格中的数据
     handleSelectionChangeMaterial() {
@@ -839,7 +1028,7 @@ export default {
     /** 验证添加物料按钮表格数据完整性 */
     validateTableData() {
       if (this.form.multipleSelection.length === 0) {
-        this.$modal.msgError("请输入指定载具的需求数量");
+        this.$modal.msgError("请正确输入指定载具的需求数量");
         return false;
       }
       for (var i = 0; i < this.form.multipleSelection.length; i++) {
@@ -849,6 +1038,10 @@ export default {
         }
         if (this.form.multipleSelection[i].demandNum > this.form.multipleSelection[i].Qty) {
           this.$modal.msgError("需求数量不能大于库存数量");
+          return false;
+        }
+        if (this.form.multipleSelection[i].demandNum <= 0) {
+          this.$modal.msgError("需求数量只能为正整数");
           return false;
         }
       }
@@ -877,12 +1070,69 @@ export default {
           "materialCode": this.form.multipleSelection[i].MaterialCode,
           "materialName": this.form.multipleSelection[i].MaterialName,
           "qty": this.form.multipleSelection[i].demandNum,
+          "unit": this.form.multipleSelection[i].Unit,
         });
       }
       this.$modal.msgSuccess("添加物料成功");
       this.MaterialCode = "";
       this.form.multipleSelection = [];
       this.openMaterial = false;
+
+    },
+    /** 绑定包材商送货单确定按钮 */
+    async submitFormDelivery() {
+      console.log(this.deliverySelectedList)
+      // 获取选中的送货单
+      if (this.deliverySelectedList.length > 1) {
+        this.$modal.msgError("只能绑定一个送货单");
+        return;
+      }
+      const body = {
+        "id": this.row.id,
+        "srmDeliveryId": null
+      }
+      if (this.deliverySelectedList.length === 0) {
+        // 解除绑定
+        body.srmDeliveryId = null;
+        try {
+          await this.$modal.confirm('是否确认解除绑定');
+        } catch (error) {
+          return;
+        }
+        // 本身没有绑定，再次解绑直接成功
+        if (body.srmDeliveryId === this.row.srmDeliveryId) {
+          this.$modal.msgSuccess("解除绑定成功");
+          this.deliverySelectedList = [];
+          this.getList();
+          this.openBindingDelivery = false;
+          return;
+        }
+      } else {
+        // 绑定
+        body.srmDeliveryId = this.deliverySelectedList[0].id;
+        try {
+          await this.$modal.confirm('是否确认绑定该送货单');
+        } catch (error) {
+          return;
+        }
+        // 同一载具需求单重复绑定同一送货单，直接成功
+        if (body.srmDeliveryId === this.row.srmDeliveryId) {
+          this.$modal.msgSuccess("绑定成功");
+          this.deliverySelectedList = [];
+          this.getList();
+          this.openBindingDelivery = false;
+          return;
+        }
+      }
+      this.bindDeliveryLoading = true;
+      bindDelivery(body).then(response => {
+        this.$modal.msgSuccess(response.msg);
+        this.deliverySelectedList = [];
+        this.getList();
+        this.openBindingDelivery = false;
+      }).finally(() => {
+        this.bindDeliveryLoading = false;
+      })
 
     },
     /** 提交按钮 */
@@ -900,15 +1150,17 @@ export default {
             if (!this.validateTableData3()) {
               return;
             }
+            this.updateLoading = true;
             updateVehicleNeed(this.row).then(response => {
               this.$modal.msgSuccess("操作成功");
               this.open = false;
               this.getList();
+            }).finally(() => {
+              this.updateLoading = false;
             });
 
           } else {
             if (!this.validateTableData2()) {
-              // this.disOrde = false;
               return;
             }
             if (this.form.totalMoney == null || this.form.totalMoney == '') {
@@ -919,6 +1171,7 @@ export default {
             for (let i = 0; i < this.row.list.length; i++) {
               this.row.list[i].receiveOrderIdLine = i + 1;
             }
+            this.disOrde = true;
             addVehicleNeed(this.row).then(response => {
               this.$modal.msgSuccess("操作成功");
               this.disOrde = false;
@@ -929,6 +1182,40 @@ export default {
               this.disOrde = false;
             });
           }
+        }
+      });
+    },
+    /** 提交TMS车辆入场申请信息按钮 */
+    submitTmsForm() {
+      this.$refs["tmsForm"].validate(valid => {
+        if (valid) {
+          this.updateLoading = true;
+          // 如果已经绑定了包材商送货单，则只修改子表中原属于载具需求单的信息（到货时间、仓库）
+          // 如果没有绑定包材商送货单，则修改整个载具需求单的信息
+          let body;
+          if (this.row.srmDeliveryId) {
+            body = {
+              "id": this.row.id,
+              "list": this.row.list.filter(item => item.owner === '1000'),
+            }
+          } else {
+            body = this.row
+          }
+          // 校验子表必填字段
+          for (let i = 0; i < body.list.length; i++) {
+            if (!body.list[i].expectedTakeInTime || !body.list[i].site || !body.list[i].siteName) {
+              this.$modal.msgError("请填写明细表中所有必填项");
+              return;
+            }
+          }
+
+          updateVehicleNeed(body).then(response => {
+            this.$modal.msgSuccess("操作成功");
+            this.openDeliveryDetail = false;
+            this.getList();
+          }).finally(() => {
+            this.updateLoading = false;
+          });
         }
       });
     },
@@ -962,6 +1249,11 @@ export default {
       // 已经同步到CMS的单据不允许删除
       if (this.row.cmsSyncStatus === '1') {
         this.$modal.msgError("该单据已同步到CMS，不能删除");
+        return;
+      }
+      // 已经同步到TMS的单据不允许删除
+      if (this.row.tmsSyncStatus === '1') {
+        this.$modal.msgError("该单据已同步到TMS，不能删除");
         return;
       }
       const ids = [this.currentDataId];

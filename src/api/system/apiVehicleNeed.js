@@ -56,10 +56,28 @@ export function syncToCms(data) {
   })
 }
 
+// 同步载具需求单到TMS
+export function syncToTms(data) {
+  return request({
+    url: '/pda/jsy/sendTmsVehicleNeedSync',
+    method: 'post',
+    data
+  })
+}
+
 // 获取包材商送货单列表
 export function getDeliveryList(data) {
   return request({
     url: '/pda/jsy/getSrmPackagingDeliveryInfo',
+    method: 'post',
+    data
+  })
+}
+
+// 绑定包材商送货单
+export function bindDelivery(data) {
+  return request({
+    url: '/system/vehicle/need/bindDelivery',
     method: 'post',
     data
   })
