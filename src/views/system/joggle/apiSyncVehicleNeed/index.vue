@@ -57,28 +57,24 @@
       </el-table-column>
       <el-table-column label="TMS入场申请" align="center" prop="tmsCarIn" show-overflow-tooltip>
         <template slot-scope="scope">
-          <a v-if="scope.row.srmDeliveryId"
+          <a v-if="scope.row.docNo && scope.row.carNumber"
              href="javascript:void(0);" @click="handleTmsCarIn(scope.row)"
-             style="font-style:italic;text-decoration:underline;"> 已绑定包材商送货单 </a>
-          <a v-else-if="scope.row.docNo && scope.row.carNumber"
-             href="javascript:void(0);" @click="handleTmsCarIn(scope.row)"
-            style="font-style:italic;text-decoration:underline;">{{ scope.row.docNo }} / {{ scope.row.carNumber }}</a>
+            style="font-style:italic;text-decoration:underline;">{{ scope.row.docNo }} <br/> {{ scope.row.carNumber }}</a>
           <a v-else
             href="javascript:void(0);" @click="handleTmsCarIn(scope.row)"
-            style="font-style:italic;text-decoration:underline;"> 未填写车辆入场申请 </a>
+            style="font-style:italic;text-decoration:underline;"> 信息不完整 </a>
         </template>
       </el-table-column>
-      <el-table-column label="TMS绑定送货包材入场" align="center" prop="srmPackagingDelivery" show-overflow-tooltip>
+      <el-table-column label="TMS绑定送货单" align="center" prop="srmPackagingDelivery" show-overflow-tooltip>
         <template slot-scope="scope">
           <a v-if="scope.row.srmDeliveryId"
              href="javascript:void(0);" @click="handleBindingDelivery(scope.row)"
-             style="font-style:italic;text-decoration:underline;">{{ scope.row.docNo }} / {{ scope.row.carNumber }}</a>
+             style="font-style:italic;text-decoration:underline;">{{ scope.row.docNo }} <br/> {{ scope.row.carNumber }}</a>
           <a v-else
              href="javascript:void(0);" @click="handleBindingDelivery(scope.row)"
-             style="font-style:italic;text-decoration:underline;"> 未绑定包材商送货单 </a>
+             style="font-style:italic;text-decoration:underline;"> 未绑定送货单 </a>
         </template>
       </el-table-column>
-
     </el-table>
 
     <pagination v-show="total > 0" :total="total" :page.sync="queryParams.pageNum" :limit.sync="queryParams.pageSize"
@@ -242,7 +238,7 @@
                :close-on-click-modal="false" @submit.native.prevent>
       <el-row>
         <el-col :span="24">
-          <el-button type="primary" icon="el-icon-edit" size="mini" @click="submitTmsForm">保存修改</el-button>
+          <el-button v-show="isTmsUpdate" type="primary" icon="el-icon-edit" size="mini" @click="submitTmsForm">保存修改</el-button>
           <el-button type="primary" icon="el-icon-close" size="mini" @click="openDeliveryDetail = false">关闭</el-button>
           <el-divider style="margin: 0;"></el-divider>
         </el-col>
@@ -419,16 +415,18 @@
                 @change="row.list.forEach(item => item.expectedTakeInTime = scope.row.expectedTakeInTime)" />
             </template>
           </el-table-column>
-          <el-table-column label="收货仓库编码" align="center" key="site" prop="site" show-overflow-tooltip width="120px">
+          <el-table-column label="收货仓库编码" align="center" key="site" prop="site" width="120px">
             <template slot-scope="scope">
-              <el-select v-model="scope.row.site" :disabled="tmsDisabled && scope.row.owner !== '1000'" placeholder="请选择仓库" @change="handleSiteChange(scope.row.site)">
+              <el-select v-model="scope.row.site" :disabled="scope.row.createBy === 'SRM'" placeholder="请选择仓库"
+                         @change="handleSiteChange(scope.row.site)">
                 <el-option v-for="item in warehouseList" :key="item.value" :label="item.value" :value="item.value" />
               </el-select>
             </template>
           </el-table-column>
-          <el-table-column label="收货仓库名称" align="center" key="siteName" prop="siteName" show-overflow-tooltip width="120px">
+          <el-table-column label="收货仓库名称" align="center" key="siteName" prop="siteName" width="120px">
             <template slot-scope="scope">
-              <el-select v-model="scope.row.siteName" :disabled="tmsDisabled && scope.row.owner !== '1000'" placeholder="请选择仓库" @change="handleSiteNameChange(scope.row.siteName)">
+              <el-select v-model="scope.row.siteName" :disabled="scope.row.createBy === 'SRM'" placeholder="请选择仓库"
+                         @change="handleSiteNameChange(scope.row.siteName)">
                 <el-option v-for="item in warehouseList" :key="item.label" :label="item.label" :value="item.label" />
               </el-select>
             </template>
@@ -456,7 +454,6 @@ import {
   syncToTms
 } from "@/api/system/apiVehicleNeed";
 import { SelectionChangeMaterial } from "@/api/system/sale/demand";
-import { selectAllByTemplateCode} from "@/api/system/groupTemplate"
 import {releaseClash, verifyClash} from "../../../../api/system/utils/utilsController";
 export default {
   name: "Order",
@@ -621,6 +618,8 @@ export default {
         {label: "东厂区 / 4101", value: "4101"},
         {label: "南厂区 / 南厂包材一库待检区", value: "3106"},
       ],
+      // 是否允许修改TMS入场信息
+      isTmsUpdate: true,
     };
   },
   created() {
@@ -634,7 +633,7 @@ export default {
     // 仓库改变事件
     handleSiteChange(value) {
       this.row.list.forEach(item => {
-        if (item.owner === '1000') {
+        if (item.createBy !== 'SRM') {
           item.siteName = this.warehouseList.find(item => item.value === value).label
           item.site = value
         }
@@ -643,7 +642,7 @@ export default {
     // 仓库改变事件
     handleSiteNameChange(label) {
       this.row.list.forEach(item => {
-        if (item.owner === '1000') {
+        if (item.createBy !== 'SRM') {
           item.site = this.warehouseList.find(item => item.label === label).value
           item.siteName = label
         }
@@ -705,6 +704,18 @@ export default {
         }
       }
       // 封装TMS入场申请数据
+      let maxDocLine = null;
+      // 绑定了SRM送货单的单据需要获取最大的单据明细行号，重新设置载具需求单明细的行号，避免与SRM送货单明细行号冲突
+      if (row.srmDeliveryId) {
+        maxDocLine = row.list.reduce((max, current) => {
+          if (current.createBy === 'SRM') {
+            return parseInt(current.docLine, 10) > parseInt(max.docLine, 10) ? current : max
+          } else {
+            return max
+          }
+        }).docLine;
+        maxDocLine = parseInt(maxDocLine, 10);
+      }
       const body = {
         "receiveOrderID": row.receiveOrderId,
         "DOCNO": row.docNo,
@@ -736,10 +747,12 @@ export default {
         "CARNUMBER_2": row.carNumber2,
         "Line": row.list.map(item => ({
           "PONO": item.poNo,
-          "DOCLINE": item.docLine,
+          // 绑定了SRM送货单的载具领用的行号需要重新设置
+          "DOCLINE": (row.srmDeliveryId && item.createBy !== 'SRM') ? (maxDocLine++ + 1).toString() : item.docLine,
           "DOCNO": item.docNo,
-          "STYPE": item.sType,
-          "STYPENAME": item.sTypeName,
+          // 绑定了SRM送货单的载具领用的类别需要重新设置
+          "STYPE": (row.srmDeliveryId && item.createBy !== 'SRM') ? 'DeliverCollarContainer' : item.sType,
+          "STYPENAME": (row.srmDeliveryId && item.createBy !== 'SRM') ? '送货领用载具' : item.sTypeName,
           "MATERNUM": item.materNum,
           "MATERNAME": item.materName,
           "SPECS": item.specs,
@@ -757,6 +770,10 @@ export default {
           "INWARD_DELIVERYNO": item.inwardDeliveryNo,
         }))
       }
+
+      console.log(JSON.stringify(body))
+      return;
+
       this.syncLoading = true;
       syncToTms(body).then(response => {
         this.$modal.msgSuccess("同步成功");
@@ -938,6 +955,7 @@ export default {
       this.tmsDisabled = true;
       this.row = JSON.parse(JSON.stringify(row));
       this.openDeliveryDetail = true;
+      this.isTmsUpdate = false;
       this.title = "包材商送货单详情";
     },
     // 点击填写车辆入场申请信息按钮
@@ -952,6 +970,7 @@ export default {
       }
       this.row = JSON.parse(JSON.stringify(row));
       this.openDeliveryDetail = true;
+      this.isTmsUpdate = true;
       this.title = "车辆入场信息详情";
     },
     // 查询新增页面添加物料按钮表格中的数据
@@ -1185,6 +1204,17 @@ export default {
         }
       });
     },
+    formatDate: function (date) {
+      const d = new Date(date);
+      let month = '' + (d.getMonth() + 1);
+      let day = '' + d.getDate();
+      const year = d.getFullYear();
+
+      if (month.length < 2) month = '0' + month;
+      if (day.length < 2) day = '0' + day;
+
+      return [year, month, day].join('-');
+    },
     /** 提交TMS车辆入场申请信息按钮 */
     submitTmsForm() {
       this.$refs["tmsForm"].validate(valid => {
@@ -1196,11 +1226,15 @@ export default {
           if (this.row.srmDeliveryId) {
             body = {
               "id": this.row.id,
-              "list": this.row.list.filter(item => item.owner === '1000'),
+              "list": this.row.list.filter(item => item.createBy !== 'SRM'),
             }
           } else {
             body = this.row
           }
+          // 格式化日期
+          body.list.forEach(item => {
+            item.expectedTakeInTime = this.formatDate(item.expectedTakeInTime);
+          });
           // 校验子表必填字段
           for (let i = 0; i < body.list.length; i++) {
             if (!body.list[i].expectedTakeInTime || !body.list[i].site || !body.list[i].siteName) {
@@ -1264,21 +1298,6 @@ export default {
         this.$modal.msgSuccess("删除成功");
         this.cancel();
       }).catch(() => {
-      });
-    },
-    /** 导出按钮操作 */
-    handleExport() {
-      this.download('sale/order/export', {
-        ...this.queryParams
-      }, `order${new Date().getTime()}.xlsx`)
-    },
-    //查询新增页面添加物料模板按钮表格中的数据
-    handleQueryGroupTemplate() {
-      this.loadingTable4 = true;
-      selectAllByTemplateCode(this.queryParamsGroupTemplate).then(response => {
-        this.groupTemplateList = response.rows;
-        this.totalGroupTemplate = response.total;
-        this.loadingTable4 = false;
       });
     },
     /**
