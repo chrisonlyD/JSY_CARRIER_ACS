@@ -1229,7 +1229,7 @@ export default {
               "list": this.row.list.filter(item => item.createBy !== 'SRM'),
             }
           } else {
-            body = this.row
+            body = JSON.parse(JSON.stringify(this.row));
           }
           // 格式化日期
           body.list.forEach(item => {
