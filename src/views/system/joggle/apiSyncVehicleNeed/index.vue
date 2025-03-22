@@ -75,6 +75,8 @@
              style="font-style:italic;text-decoration:underline;"> 未绑定送货单 </a>
         </template>
       </el-table-column>
+      <el-table-column label="创建人" align="center" prop="createBy" show-overflow-tooltip/>
+      <el-table-column label="创建时间" align="center" prop="createTime" show-overflow-tooltip/>
     </el-table>
 
     <pagination v-show="total > 0" :total="total" :page.sync="queryParams.pageNum" :limit.sync="queryParams.pageSize"
@@ -228,6 +230,8 @@
         <el-table-column label="运输信息行号" align="center" key="tDocLine" prop="tDocLine" show-overflow-tooltip />
         <el-table-column label="车牌号" align="center" key="carNumber" prop="carNumber" show-overflow-tooltip />
         <el-table-column label="挂车车牌号" align="center" key="carNumber2" prop="carNumber2" show-overflow-tooltip />
+        <el-table-column label="创建人" align="center" prop="createBy" show-overflow-tooltip/>
+        <el-table-column label="创建时间" align="center" prop="createTime" show-overflow-tooltip/>
       </el-table>
 
       <pagination v-show="deliveryListTotal > 0" :total="deliveryListTotal" :page.sync="queryParamsDelivery.pageNum" :limit.sync="queryParamsDelivery.pageSize"
@@ -278,25 +282,17 @@
             </el-form-item>
           </el-col>
           <el-col :span="6">
-            <el-form-item label="操作类型" prop="opType">
-              <el-select v-model="row.opType" style="width:100%" :disabled="tmsDisabled">
-                <el-option key=""       label="请选择"         value="" />
-                <el-option v-for="item in opTypeList" :key="item.value" :label="item.label" :value="item.value" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="6">
             <el-form-item label="发货人" prop="shipper">
               <el-input v-model="row.shipper" disabled />
             </el-form-item>
           </el-col>
-        </el-row>
-        <el-row :gutter="24">
           <el-col :span="6">
             <el-form-item label="发货电话" prop="shipperPhone">
               <el-input v-model="row.shipperPhone" disabled />
             </el-form-item>
           </el-col>
+        </el-row>
+        <el-row :gutter="24">
           <el-col :span="6">
             <el-form-item label="发货地址" prop="shipAddress">
               <el-input v-model="row.shipAddress" disabled />
@@ -312,33 +308,21 @@
               <el-input v-model="row.shipCity" disabled />
             </el-form-item>
           </el-col>
-        </el-row>
-        <el-row :gutter="24">
           <el-col :span="6">
             <el-form-item label="区（发货）" prop="shipArea">
               <el-input v-model="row.shipArea" disabled />
             </el-form-item>
           </el-col>
+        </el-row>
+        <el-row :gutter="24">
           <el-col :span="6">
             <el-form-item label="街道(发货)" prop="shipTown">
               <el-input v-model="row.shipTown" disabled />
             </el-form-item>
           </el-col>
           <el-col :span="6">
-            <el-form-item label="收货人电话" prop="cContact">
-              <el-input v-model="row.cContact" :disabled="tmsDisabled" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="6">
             <el-form-item label="收货人地址" prop="cAddress">
               <el-input v-model="row.cAddress" disabled />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="24">
-          <el-col :span="6">
-            <el-form-item label="收货联系人" prop="cMan">
-              <el-input v-model="row.cMan" :disabled="tmsDisabled" />
             </el-form-item>
           </el-col>
           <el-col :span="6">
@@ -349,11 +333,6 @@
           <el-col :span="6">
             <el-form-item label="制单日期" prop="makerTime">
               <el-input v-model="row.makerTime" disabled />
-            </el-form-item>
-          </el-col>
-          <el-col :span="6">
-            <el-form-item label="发货单备注" prop="description">
-              <el-input v-model="row.description" :disabled="tmsDisabled" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -373,16 +352,36 @@
               <el-input v-model="row.tDocLine" disabled />
             </el-form-item>
           </el-col>
+        </el-row>
+        <el-row :gutter="24">
+          <el-col :span="6">
+            <el-form-item label="收货联系人" prop="cMan">
+              <el-input v-model="row.cMan" :disabled="tmsDisabled" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="收货人电话" prop="cContact">
+              <el-input v-model="row.cContact" :disabled="tmsDisabled" />
+            </el-form-item>
+          </el-col>
           <el-col :span="6">
             <el-form-item label="司机名" prop="driver">
               <el-input v-model="row.driver" :disabled="tmsDisabled" />
             </el-form-item>
           </el-col>
-        </el-row>
-        <el-row :gutter="24">
           <el-col :span="6">
             <el-form-item label="司机联系电话" prop="driverPhone">
               <el-input v-model="row.driverPhone" :disabled="tmsDisabled" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="24">
+          <el-col :span="6">
+            <el-form-item label="操作类型" prop="opType">
+              <el-select v-model="row.opType" style="width:100%" :disabled="tmsDisabled">
+                <el-option key=""       label="请选择"         value="" />
+                <el-option v-for="item in opTypeList" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="6">
@@ -393,6 +392,11 @@
           <el-col :span="6">
             <el-form-item label="挂车车牌号" prop="carNumber2">
               <el-input v-model="row.carNumber2" :disabled="tmsDisabled" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="发货单备注" prop="description">
+              <el-input v-model="row.description" :disabled="tmsDisabled" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -620,6 +624,8 @@ export default {
       ],
       // 是否允许修改TMS入场信息
       isTmsUpdate: true,
+      // 当前需求单id
+      id: null,
     };
   },
   created() {
@@ -924,6 +930,7 @@ export default {
     // 点击绑定包材商送货单按钮
     async handleBindingDelivery(row) {
       this.row = JSON.parse(JSON.stringify(row));
+      this.id = row.id;
       this.openBindingDelivery = true;
       this.titleMaterial = "绑定包材商送货单";
       this.loadingTable = true;
@@ -1107,7 +1114,7 @@ export default {
         return;
       }
       const body = {
-        "id": this.row.id,
+        "id": this.id,
         "srmDeliveryId": null
       }
       if (this.deliverySelectedList.length === 0) {
@@ -1231,10 +1238,6 @@ export default {
           } else {
             body = JSON.parse(JSON.stringify(this.row));
           }
-          // 格式化日期
-          body.list.forEach(item => {
-            item.expectedTakeInTime = this.formatDate(item.expectedTakeInTime);
-          });
           // 校验子表必填字段
           for (let i = 0; i < body.list.length; i++) {
             if (!body.list[i].expectedTakeInTime || !body.list[i].site || !body.list[i].siteName) {
@@ -1242,6 +1245,11 @@ export default {
               return;
             }
           }
+
+          // 格式化日期
+          body.list.forEach(item => {
+            item.expectedTakeInTime = this.formatDate(item.expectedTakeInTime);
+          });
 
           updateVehicleNeed(body).then(response => {
             this.$modal.msgSuccess("操作成功");
