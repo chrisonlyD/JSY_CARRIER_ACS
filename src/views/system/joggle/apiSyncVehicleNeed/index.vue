@@ -777,9 +777,6 @@ export default {
         }))
       }
 
-      console.log(JSON.stringify(body))
-      return;
-
       this.syncLoading = true;
       syncToTms(body).then(response => {
         this.$modal.msgSuccess("同步成功");
