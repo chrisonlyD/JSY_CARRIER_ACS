@@ -54,7 +54,7 @@
           icon="el-icon-circle-check"
           size="mini"
           @click="handPushLianZhong"
-          :disabled="multipleLianZhong" 
+          :disabled="multipleLianZhong"
         >批量同步到联众</el-button>
       </el-col>
 
@@ -65,7 +65,7 @@
           icon="el-icon-circle-check"
           size="mini"
           @click="handUpdate"
-          :disabled="disHandUpdate" 
+          :disabled="disHandUpdate"
         >修改运输单</el-button>
       </el-col>
 
@@ -237,7 +237,7 @@
               <el-input v-model="form.addressTo" placeholder="" resize="none" style="width:100%" :disabled="true"/>
             </el-form-item>
           </el-col>
-        </el-row> 
+        </el-row>
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="车辆尺寸" prop="truckSize" label-width="120px">
@@ -296,7 +296,7 @@
 
         </el-table>
     </el-dialog>
-    
+
 <!-- 联众 -->
     <el-dialog center :title="titleLianZhong" :visible.sync="openLianZhong" width="65%" append-to-body align="center"
       :close-on-click-modal="false" @close="cancelLianZhong" @submit.native.prevent>
@@ -335,8 +335,8 @@
               <el-select style="width:100%" v-model="formLianZhong.orderType" placeholder="请选择要车类型" clearable  :disabled="true">
                 <!-- <el-option v-for="dict in dict.type.vehicle_order_type" :key="dict.value" :label="dict.label"
                   :value="dict.value" /> -->
-                  <el-option v-for="item in options" :key="item.value" :label="item.label" 
-                  :value="item.value" /> 
+                  <el-option v-for="item in options" :key="item.value" :label="item.label"
+                  :value="item.value" />
               </el-select>
           </el-form-item>
           </el-col>
@@ -355,7 +355,7 @@
           </el-form-item>
           </el-col>
         </el-row>
-        
+
         </el-form>
         <el-table border :data="formLianZhong.orders" v-loading="loadingLianZhong" height="300" >
           <el-table-column label="送货单NO" align="center" prop="deliveryCode" min-width="150px"></el-table-column>
@@ -448,7 +448,7 @@
         <thead>
           <tr  height="35px">
             <th align="center" valign="middle" colspan="7" style="border:1px solid black;" >
-           四川共丰供应链有限公司运输单
+              江苏共缘供应链有限公司运输单
            </th>
           </tr>
           <tr align="center" valign="middle" height="25px">
@@ -465,7 +465,7 @@
         <td width="40%" align="left" colspan="2" style="padding-left:10px;border:1px solid black;font-size: 12px;">运费: {{ form.freight }}</td>
         <td width="40%" align="left" colspan="4" style="padding-left:10px;border:1px solid black;font-size: 12px;">日期: {{time}}</td>
       </tr>
-      <tr height="25px">  
+      <tr height="25px">
         <td width="40%" align="left" colspan="2" style="padding-left:10px;border:1px solid black;font-size: 12px;">司机: {{ form.driverName }}</td>
         <td align="left" colspan="4" style="padding-left:10px;border:1px solid black;font-size: 12px;">备注(车辆联系人电话):{{ form.truckDesc }}</td>
       </tr>
@@ -848,7 +848,7 @@ export default {
       this.reset();
       let Code = this.deliveryDizhi[0].transportCode;
       // this.form.truckSize = "11111";
-      
+
       this.queryParams1.idss= this.deliveryDizhi[0].id+'';
 
       for(let i=0;i<this.deliveryDizhi.length;i++){
@@ -904,7 +904,7 @@ export default {
         }
       }
       //////////////释放上一个单据 End//////////////////
-     
+
       this.open1 = true;
       this.loading1=true;
       this.handleVerify();
@@ -930,7 +930,7 @@ export default {
       this.submitLoadingUpdate = true;
       this.printUpdate = false;
       this.reset();
-    
+
       if(this.deliveryDizhi.length > 1){
         this.$modal.msgError("修改运输单,请勿多选运输单进行操作");
         return;
@@ -1037,7 +1037,7 @@ export default {
           this.disabledCompany = true;
           this.disabledSize = true;
           this.multiple1 = true;
-          this.print1 = false; 
+          this.print1 = false;
          }
       //////////////释放上一个单据 Start//////////////////
       await this.releaseClash(this.releaseBusiBillCode);
@@ -1085,7 +1085,7 @@ export default {
 	    }
       //this.ysd = response.rows[0].transportCode;
       this.ysd = (row.transportCode==null||row.transportCode==""||typeof(row.transportCode)=='undefined')?"自动生成":row.transportCode;
-        
+
       this.dayinList=newArr
       this.open1 = true;
       this.title1 = "运输单详情";
@@ -1187,10 +1187,10 @@ export default {
 
     //强制刷新
      change(){
-      this.$forceUpdate();  
+      this.$forceUpdate();
      },
 
-     
+
     /** 点击送货单 */
     handleUpdate(row) {
       this.disabledFalg=true;

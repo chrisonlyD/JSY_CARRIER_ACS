@@ -13,8 +13,8 @@ export function getVehicleList(data) {
 export function getVehicleNeedList(data) {
   return request({
     url: '/system/vehicle/need/page',
-    method: 'post',
-    data
+    method: 'get',
+    params: data
   })
 }
 
