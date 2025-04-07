@@ -618,7 +618,7 @@ export default {
       updateLoading: false,
       // 仓库列表
       warehouseList: [
-        {label: "南厂区", value: "3101"},
+        {label: "南厂区包材一库正常品区", value: "3101"},
         {label: "南厂区待检区", value: "3106"},
         {label: "东厂区 / 4201", value: "4201"},
         {label: "东厂区 / 4101", value: "4101"},
