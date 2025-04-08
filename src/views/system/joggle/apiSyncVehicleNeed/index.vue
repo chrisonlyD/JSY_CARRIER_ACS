@@ -105,8 +105,7 @@
           <el-col :span="12">
             <el-form-item label="库存地点" prop="stockLocation" label-width="120px">
               <el-select v-model="row.stockLocation" style="width:100%" @change="stockLocationChange">
-                <el-option key=""       label="请选择"         value="" />
-                <el-option v-for="item in stockLocationList" :key="item.value" :label="item.label" :value="item.value" />
+                <el-option v-for="item in dict.type.vehicle_need_cms_storage" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -126,6 +125,13 @@
           <el-table-column label="物料名称" align="center" key="materialName" prop="materialName" show-overflow-tooltip />
           <el-table-column label="需求数量" align="center" key="qty" prop="qty"/>
           <el-table-column label="单位" align="center" key="unit" prop="unit"/>
+          <el-table-column label="供应商" align="center" key="unit" prop="unit">
+            <template slot-scope="scope">
+              <el-select v-model="scope.row.supplierCode" style="width:100%">
+                <el-option v-for="item in dict.type.vehicle_need_cms_supplier" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+            </template>
+          </el-table-column>
         </el-table>
       </el-form>
       <br>
@@ -150,7 +156,7 @@
             <el-form-item label="库存地点" prop="stockLocation" label-width="120px">
               <el-select v-model="row.stockLocation" style="width:100%" @change="stockLocationChange" disabled>
                 <el-option key=""       label="请选择"         value="" />
-                <el-option v-for="item in stockLocationList" :key="item.value" :label="item.label" :value="item.value" />
+                <el-option v-for="item in dict.type.vehicle_need_cms_storage" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -208,10 +214,10 @@
         </el-form-item>
         <el-form-item label="送货单号:" >
           <el-input v-model="queryParamsDelivery.docNo" placeholder="送货单号" clearable
-                    @keyup.enter.native="handleBindingDelivery" />
+                    @keyup.enter.native="getDeliveryPageList" />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" icon="el-icon-search" size="mini" @click="handleBindingDelivery">查询</el-button>
+          <el-button type="primary" icon="el-icon-search" size="mini" @click="getDeliveryPageList">查询</el-button>
           <el-button icon="el-icon-refresh" size="mini" @click="resetQueryDelivery">重置</el-button>
         </el-form-item>
 
@@ -235,7 +241,7 @@
       </el-table>
 
       <pagination v-show="deliveryListTotal > 0" :total="deliveryListTotal" :page.sync="queryParamsDelivery.pageNum" :limit.sync="queryParamsDelivery.pageSize"
-                  @pagination="handleBindingDelivery" />
+                  @pagination="getDeliveryPageList" />
     </el-dialog>
     <!-- 送货单详情及车辆入场信息弹出框 -->
     <el-dialog center :title="title" :visible.sync="openDeliveryDetail" width="85%" append-to-body align="center"
@@ -423,7 +429,7 @@
             <template slot-scope="scope">
               <el-select v-model="scope.row.site" :disabled="scope.row.createBy === 'SRM'" placeholder="请选择仓库"
                          @change="handleSiteChange(scope.row.site)">
-                <el-option v-for="item in warehouseList" :key="item.value" :label="item.value" :value="item.value" />
+                <el-option v-for="item in dict.type.vehicle_need_tms_storage" :key="item.value" :label="item.value" :value="item.value" />
               </el-select>
             </template>
           </el-table-column>
@@ -431,7 +437,7 @@
             <template slot-scope="scope">
               <el-select v-model="scope.row.siteName" :disabled="scope.row.createBy === 'SRM'" placeholder="请选择仓库"
                          @change="handleSiteNameChange(scope.row.siteName)">
-                <el-option v-for="item in warehouseList" :key="item.label" :label="item.label" :value="item.label" />
+                <el-option v-for="item in dict.type.vehicle_need_tms_storage" :key="item.label" :label="item.label" :value="item.label" />
               </el-select>
             </template>
           </el-table-column>
@@ -461,7 +467,10 @@ import { SelectionChangeMaterial } from "@/api/system/sale/demand";
 import {releaseClash, verifyClash} from "../../../../api/system/utils/utilsController";
 export default {
   name: "Order",
-  dicts: ['sys_normal_disable', 'sale_order_type', 'sale_order_level', 'sale_order_billstatus', 'sale_order_fromtype', 'tb_vehicle_syncstatus'],
+  dicts: [
+    'sys_normal_disable', 'sale_order_type', 'sale_order_level', 'sale_order_billstatus', 'sale_order_fromtype', 'tb_vehicle_syncstatus',
+    'vehicle_need_cms_supplier', 'vehicle_need_cms_material_with_supplier', 'vehicle_need_cms_storage', 'vehicle_need_tms_storage'
+  ],
   data() {
     return {
       redisClashKey: 'logistics_sale_order',//用于验证单据被多个用户并发操作
@@ -568,16 +577,6 @@ export default {
           {required: true, message: "请选择库存地点", trigger: "blur"}
         ],
       },
-      stockLocationList: [
-        {label: "库外暂存区", value: "LTK-KW"},
-        {label: "共缘服务中心", value: "ICS-GC"},
-        {label: "供应商仓库", value: "GYS-DD"},
-        {label: "南厂区包装车间", value: "BZ-CX"},
-        {label: "包材立体库", value: "LTK-PM"},
-        {label: "其他部门地点", value: "BM-DD"},
-        {label: "成品立体库", value: "LTK-FG"},
-        {label: "空瓶周转车间", value: "LTK-KP"}
-      ],
       // 实际出库信息弹窗
       openActualOut: false,
       // 绑定包材商送货单弹窗
@@ -616,17 +615,12 @@ export default {
       tmsDisabled: true,
       // 更新加载
       updateLoading: false,
-      // 仓库列表
-      warehouseList: [
-        {label: "南厂区包材一库正常品区", value: "3101"},
-        {label: "南厂区待检区", value: "3106"},
-        {label: "东厂区 / 4201", value: "4201"},
-        {label: "东厂区 / 4101", value: "4101"},
-      ],
       // 是否允许修改TMS入场信息
       isTmsUpdate: true,
       // 当前需求单id
       id: null,
+      // 必传供应商的物料编码集合
+      specificMaterialCodeList: [],
     };
   },
   created() {
@@ -641,7 +635,7 @@ export default {
     handleSiteChange(value) {
       this.row.list.forEach(item => {
         if (item.createBy !== 'SRM') {
-          item.siteName = this.warehouseList.find(item => item.value === value).label
+          item.siteName = this.dict.type.vehicle_need_tms_storage.find(item => item.value === value).label
           item.site = value
         }
       })
@@ -650,7 +644,7 @@ export default {
     handleSiteNameChange(label) {
       this.row.list.forEach(item => {
         if (item.createBy !== 'SRM') {
-          item.site = this.warehouseList.find(item => item.label === label).value
+          item.site = this.dict.type.vehicle_need_tms_storage.find(item => item.label === label).value
           item.siteName = label
         }
       })
@@ -675,13 +669,17 @@ export default {
       const body = {
         "ReceiveOrderID": row.receiveOrderId,
         "StockLocation": row.stockLocation,
-        "StockLocationName": this.stockLocationList.find(item => item.value === row.stockLocation).label,
-        "Line": row.list.map(item => ({
-          "ReceiveOrderIDLine": item.receiveOrderIdLine,
-          "MaterialCode": item.materialCode,
-          "MaterialName": item.materialName,
-          "Qty": item.qty,
-        }))
+        "StockLocationName": this.dict.type.vehicle_need_cms_storage.find(item => item.value === row.stockLocation).label,
+        "Line": row.list
+          .filter(item => item.createBy !== 'SRM')
+          .map(item => ({
+            "ReceiveOrderIDLine": item.receiveOrderIdLine,
+            "MaterialCode": item.materialCode,
+            "MaterialName": item.materialName,
+            "Qty": item.qty,
+            "SupplierCode": item.supplierCode,
+            "SupplierName": item.supplierName,
+          }))
       }
       this.syncLoading = true;
       syncToCms(body).then(response => {
@@ -799,6 +797,9 @@ export default {
       getVehicleNeedList(this.addDateRange(this.queryParams)).then(response => {
         this.vehicleNeedList = response.rows;
         this.total = response.total;
+
+        // 将字典的数据保存转为数组
+        this.specificMaterialCodeList = this.dict.type.vehicle_need_cms_material_with_supplier.map(item => item.value)
       }).finally(() => {
         this.loading = false;
       });
@@ -835,13 +836,13 @@ export default {
       this.handleQuery();
     },
     /** 重置包材商送货单查询条件操作 */
-    resetQueryDelivery() {
+    async resetQueryDelivery() {
       this.queryParamsDelivery = {
         docNo: "",
         pageNum: 1,
-        pageSize: 10,
+        pageSize: this.queryParamsDelivery.pageSize,
       }
-      this.handleBindingDelivery();
+      await this.getDeliveryPageList()
     },
     // 多选框选中数据
     handleSelectionChange(selection) {
@@ -932,6 +933,10 @@ export default {
       this.openBindingDelivery = true;
       this.titleMaterial = "绑定包材商送货单";
       this.loadingTable = true;
+      await this.getDeliveryPageList()
+    },
+    // 获取包材商送货单列表
+    async getDeliveryPageList() {
       await getDeliveryList(this.queryParamsDelivery).then(response => {
         this.deliveryList = response.rows;
         this.deliveryListTotal = response.total;
@@ -1115,6 +1120,7 @@ export default {
         "id": this.id,
         "srmDeliveryId": null
       }
+      console.log(body)
       if (this.deliverySelectedList.length === 0) {
         // 解除绑定
         body.srmDeliveryId = null;
@@ -1148,6 +1154,7 @@ export default {
           return;
         }
       }
+      console.log(body)
       this.bindDeliveryLoading = true;
       bindDelivery(body).then(response => {
         this.$modal.msgSuccess(response.msg);
@@ -1165,13 +1172,30 @@ export default {
       this.$refs["form"].validate(valid => {
         this.disOrde = false;
         if (valid) {
+          if (!this.validateTableData2()) {
+            return;
+          }
+          // 如果是特定载具，必须选择供应商字段，获取ICS系统选择的物料信息（非SRM传递）
+          const incorrectList = this.row.list.filter(item => {
+            return item.createBy !== 'SRM' && this.specificMaterialCodeList.includes(item.materialCode) &&
+              (!item.supplierCode || item.supplierCode === '')
+          })
+          if (incorrectList.length > 0) {
+            this.$modal.msgError(`物料：“${incorrectList[0].materialName}” 必须选择供应商`);
+            return;
+          }
+
+          // 如果选择了供应商的，则保存供应商编码及名称
+          this.row.list.forEach(item => {
+            if (item.supplierCode && item.supplierCode !== '') {
+              item.supplierName = this.dict.type.vehicle_need_cms_supplier.find(sup => sup.value === item.supplierCode).label;
+            }
+          })
+
           if (this.row.id != null) {
             // 已经同步到CMS的不允许保存修改
             if (this.row.cmsSyncStatus === '1') {
               this.$modal.msgError("该单据已同步到CMS，不能修改");
-              return;
-            }
-            if (!this.validateTableData3()) {
               return;
             }
             this.updateLoading = true;
@@ -1182,16 +1206,9 @@ export default {
             }).finally(() => {
               this.updateLoading = false;
             });
-
           } else {
-            if (!this.validateTableData2()) {
-              return;
-            }
-            if (this.form.totalMoney == null || this.form.totalMoney == '') {
-              this.form.totalMoney = 0
-            }
             // 组装其他字段
-            this.row.stockLocationName = this.stockLocationList.find(item => item.value === this.row.stockLocation).label;
+            this.row.stockLocationName = this.dict.type.vehicle_need_cms_storage.find(item => item.value === this.row.stockLocation).label;
             for (let i = 0; i < this.row.list.length; i++) {
               this.row.list[i].receiveOrderIdLine = i + 1;
             }
@@ -1263,14 +1280,6 @@ export default {
     validateTableData2() {
       if (this.row.list.length === 0) {
         this.$modal.msgError("请添加物料数据");
-        return false;
-      }
-      return true;
-    },
-    //修改时候的验证
-    validateTableData3() {
-      if (this.row.list.length === 0) {
-        this.$modal.msgError("不能没有物料数据");
         return false;
       }
       return true;

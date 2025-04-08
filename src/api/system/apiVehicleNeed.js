@@ -69,8 +69,8 @@ export function syncToTms(data) {
 export function getDeliveryList(data) {
   return request({
     url: '/pda/jsy/getSrmPackagingDeliveryInfo',
-    method: 'post',
-    data
+    method: 'get',
+    params: data
   })
 }
 
