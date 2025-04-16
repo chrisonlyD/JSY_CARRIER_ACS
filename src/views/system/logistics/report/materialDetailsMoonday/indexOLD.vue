@@ -88,14 +88,14 @@ export default {
        // 库房数据
        kwList: [],
       options: [{
-        value: '共丰泸州库房',
-        label: '共丰泸州库房'
+        value: '共缘库房',
+        label: '共缘库房'
       }, {
         value: '包材商',
         label: '包材商'
       }, {
-        value: '泸州老窖',
-        label: '泸州老窖'
+        value: '今世缘',
+        label: '今世缘'
       }],
       //当前的History
       currentHistory: [],
@@ -330,17 +330,17 @@ export default {
         getWarehouse11(this.queryParams).then(response => {
           let arr=[];
           for(let a=0;response.rows.length>a;a++){
-              if(response.rows[a].warehouseName=='共丰泸州库房'){
+              if(response.rows[a].warehouseName=='共缘库房'){
                   arr.push(response.rows[a]);
               }
           }
           for(let a=0;response.rows.length>a;a++){
-              if(response.rows[a].warehouseName=='泸州老窖'){
+              if(response.rows[a].warehouseName=='今世缘'){
                   arr.push(response.rows[a]);
               }
           }
           for(let a=0;response.rows.length>a;a++){
-              if(response.rows[a].warehouseName!='泸州老窖' && response.rows[a].warehouseName!='共丰泸州库房' ){
+              if(response.rows[a].warehouseName!='今世缘' && response.rows[a].warehouseName!='共缘库房' ){
                   arr.push(response.rows[a]);
               }
           }

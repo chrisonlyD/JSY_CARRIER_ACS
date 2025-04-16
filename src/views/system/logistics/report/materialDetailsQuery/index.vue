@@ -19,7 +19,7 @@
           @keyup.enter.native="handleQuery"
         />
       </el-form-item> -->
-  
+
        <el-form-item label="存货地点" prop="topName"  >
               <el-cascader v-model="queryParams.topName"
                            style="width: 200px"
@@ -60,7 +60,7 @@
           icon="el-icon-download"
           size="mini"
           @click="handleExport"
-          
+
         >导出</el-button>
       </el-form-item>
     </el-form>
@@ -270,7 +270,7 @@ export default {
         this.queryParams.topName=this.queryParams.topName[1]
       }
       listHistory(this.addDateRange(this.queryParams, this.dateRange)).then(response => {
-        
+
         this.dateRange2 = this.dateRange;
         this.queryParamsSaleList.dateRange2 = this.queryParams.dateRange;
         this.historyList = response.rows;
@@ -457,25 +457,25 @@ export default {
     //仓库树
        getWarehouse() {
         getWarehouse11(this.queryParams).then(response => {
-   
+
            let arr=[];
         for(let a=0;response.rows.length>a;a++){
-            if(response.rows[a].warehouseName=='共丰泸州库房'){
+            if(response.rows[a].warehouseName=='共缘库房'){
                 arr.push(response.rows[a]);
             }
         }
         for(let a=0;response.rows.length>a;a++){
-            if(response.rows[a].warehouseName=='泸州老窖'){
+            if(response.rows[a].warehouseName=='今世缘'){
                 arr.push(response.rows[a]);
             }
         }
         for(let a=0;response.rows.length>a;a++){
-            if(response.rows[a].warehouseName!='泸州老窖' && response.rows[a].warehouseName!='共丰泸州库房' ){
+            if(response.rows[a].warehouseName!='今世缘' && response.rows[a].warehouseName!='共缘库房' ){
                 arr.push(response.rows[a]);
             }
         }
         this.kwList = this.handleTree(arr, "id");
- 
+
       });
     },
 

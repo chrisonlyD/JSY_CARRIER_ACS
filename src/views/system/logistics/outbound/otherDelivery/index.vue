@@ -235,7 +235,7 @@
         <el-form-item label="物料编码" prop="materialCode" >
           <el-select v-model="queryParamsVehicle.materialCode" clearable placeholder="物料编码" filterable style="width:300px">
                 <el-option v-for="(item) in materialCodeList" :label="item" :key="item" :value="item"></el-option>
-              </el-select>  
+              </el-select>
         </el-form-item>
         <el-form-item>
           <el-button type="primary" icon="el-icon-search" size="mini" @click="handleQueryVehicle">查询</el-button>
@@ -331,7 +331,7 @@ export default {
       vehicleBindNum: "",
       materialCodeList: [],
 
-      
+
 
       // 遮罩层
       loadingTable: true,
@@ -390,7 +390,7 @@ export default {
         bindType: "2",
       },
 
-      
+
       upload: {
         // 是否显示弹出层（用户导入）
         open: false,
@@ -550,7 +550,7 @@ export default {
         this.vehiclelList = res.rows;
         this.vehicleBindNum = res.rows[0].vehicleBind;
       });
-      
+
       this.loadingTable4 = false;
     },
     handVehicle(){
@@ -626,25 +626,26 @@ export default {
             this.$modal.msgError("请填写出库数量,操作失败");
             return false;
           }
-          if(this.form.outList1[i].outLocation == null || this.form.outList1[i].outLocation == ''){
-          this.$modal.msgError("请选择库位,操作失败");
-          return false;
-        }
-        let index1 = null;
-        let index2 = null;
-        for (var j = 0; j < this.form.outList1[i].outLocation.length; j++) {
-        if ( this.form.outList1[i].outLocation[j] == ')') {
-          index2 = j;
-        }
-        if ( this.form.outList1[i].outLocation[j] == '(') {
-          index1 = j;
-        }
-      }
-      this.form.outList1[i].outLocation = this.form.outList1[i].outLocation.slice(index1+1, index2);
-        }
-      }
+          if (this.form.outList1[i].outLocation == null || this.form.outList1[i].outLocation == '') {
+            this.$modal.msgError("请选择库位,操作失败");
+            return false;
+          }
+          let index1 = null;
+          let index2 = null;
+          for (var j = 0; j < this.form.outList1[i].outLocation.length; j++) {
+            if (this.form.outList1[i].outLocation[j] == ')') {
+              index2 = j;
+            }
+            if (this.form.outList1[i].outLocation[j] == '(') {
+              index1 = j;
+            }
+          }
+          this.form.outList1[i].outLocation = this.form.outList1[i].outLocation.slice(index1 + 1, index2);
 
-      return true;
+        }
+
+        return true;
+      }
     },
 
 //////////////////////////////////
@@ -655,7 +656,7 @@ export default {
       this.queryParamsMaterialCode.materialCode=row.materialCode;
       listWarehouse2(this.queryParamsMaterialCode).then(response => {
         for (let a = 0; a < response.data.length; a++) {
-          if(response.data[a].topName==='共丰泸州库房' && response.data[a].warehouseName!='ZT.01.01' && response.data[a].warehouseName!='GDZC.01.01' ){
+          if(response.data[a].topName==='共缘库房' && response.data[a].warehouseName!='ZT.01.01' && response.data[a].warehouseName!='GDZC.01.01' ){
             this.warehouseList.push(response.data[a].topName+"/"+response.data[a].parentName+"("+response.data[a].warehouseName+")")
           }
           // this.warehouseList.push(response.data[a].topName+"/"+response.data[a].parentName+"("+response.data[a].warehouseName+")")

@@ -39,7 +39,7 @@
           icon="el-icon-download"
           size="mini"
           @click="handleExport"
-          
+
         >导出</el-button>
       </el-form-item>
     </el-form>
@@ -68,7 +68,7 @@
       @pagination="getList"
     />
 
-   
+
   </div>
 </template>
 
@@ -334,25 +334,25 @@ export default {
     //仓库树
        getWarehouse() {
         getWarehouse11(this.queryParams).then(response => {
-   
+
            let arr=[];
         for(let a=0;response.rows.length>a;a++){
-            if(response.rows[a].warehouseName=='共丰泸州库房'){
+            if(response.rows[a].warehouseName=='共缘库房'){
                 arr.push(response.rows[a]);
             }
         }
         for(let a=0;response.rows.length>a;a++){
-            if(response.rows[a].warehouseName=='泸州老窖'){
+            if(response.rows[a].warehouseName=='今世缘'){
                 arr.push(response.rows[a]);
             }
         }
         for(let a=0;response.rows.length>a;a++){
-            if(response.rows[a].warehouseName!='泸州老窖' && response.rows[a].warehouseName!='共丰泸州库房' ){
+            if(response.rows[a].warehouseName!='今世缘' && response.rows[a].warehouseName!='共缘库房' ){
                 arr.push(response.rows[a]);
             }
         }
         this.kwList = this.handleTree(arr, "id");
- 
+
       });
     },
 
