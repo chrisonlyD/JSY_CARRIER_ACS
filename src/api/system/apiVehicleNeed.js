@@ -13,8 +13,8 @@ export function getVehicleList(data) {
 export function getVehicleNeedList(data) {
   return request({
     url: '/system/vehicle/need/page',
-    method: 'post',
-    data
+    method: 'get',
+    params: data
   })
 }
 
@@ -51,6 +51,33 @@ export function deleteVehicleNeed(ids) {
 export function syncToCms(data) {
   return request({
     url: '/pda/jsy/sendCmsVehicleNeedSync',
+    method: 'post',
+    data
+  })
+}
+
+// 同步载具需求单到TMS
+export function syncToTms(data) {
+  return request({
+    url: '/pda/jsy/sendTmsVehicleNeedSync',
+    method: 'post',
+    data
+  })
+}
+
+// 获取包材商送货单列表
+export function getDeliveryList(data) {
+  return request({
+    url: '/pda/jsy/getSrmPackagingDeliveryInfo',
+    method: 'get',
+    params: data
+  })
+}
+
+// 绑定包材商送货单
+export function bindDelivery(data) {
+  return request({
+    url: '/system/vehicle/need/bindDelivery',
     method: 'post',
     data
   })
