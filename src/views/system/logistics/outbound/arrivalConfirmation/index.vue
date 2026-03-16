@@ -90,7 +90,7 @@
       <el-row>
         <el-col :span="24">
           <el-button  type="primary" icon="el-icon-circle-check" size="mini" @click="submitForm1" :disabled="multiple1" :loading="arrivalLoading">到货确认</el-button>
-          <el-button type="primary" icon="el-icon-close" size="mini" @click="open = false">关闭</el-button>
+          <el-button type="primary" icon="el-icon-close" size="mini" @click="submitForm1">关闭</el-button>
           <el-divider style="margin: 0px;"></el-divider>
         </el-col>
       </el-row>
@@ -429,7 +429,7 @@ export default {
             });
     },
 
-    /** 提交按钮 */
+    /** 到货确认提交按钮 */
     submitForm1() {
       let index = null;
       for (var i = 0; i < this.form.receiveCustomerCode.length; i++) {
@@ -438,7 +438,7 @@ export default {
         }
       }
       this.form.receiveCustomerCode = this.form.receiveCustomerCode.slice(1, index);
-      this.form.deliveryCodes=this.a;
+      this.form.deliveryCodes=this.a;   //送货单号
       this.arrivalLoading = true;
       submitArrivalConfirmation(this.form).then(response => {
         this.$modal.msgSuccess("操作成功");

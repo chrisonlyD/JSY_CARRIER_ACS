@@ -354,6 +354,7 @@ import { listOrder, getOrder, delOrder, addOrder, updateOrder, SelectionChangeMa
 import { getCustomerCodeSelect, getDemandNo, getDemandDList,SelectionChangeMaterial } from "@/api/system/sale/demand";
 import { selectAllByTemplateCode,selectMaterialTemplate} from "@/api/system/groupTemplate"
 import {releaseClash, verifyClash} from "../../../../api/system/utils/utilsController";
+
 export default {
   name: "Order",
   dicts: ['sys_normal_disable', 'sale_order_type', 'sale_order_level', 'sale_order_billstatus', 'sale_order_fromtype'],
@@ -1091,8 +1092,9 @@ for(let c =0 ;c<this.materialList.length;c++){
           if (this.form.id != null) {
             if (this.billStatus === 2) {
               this.$modal.msgError("操作失败,该订单已生成拣货单");
+
               return;
-            }
+            }``
             if (!this.validateTableData3()) {
               // this.disOrde = false;
               return;

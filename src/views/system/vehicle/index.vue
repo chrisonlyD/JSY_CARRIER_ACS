@@ -1,5 +1,7 @@
 <template>
   <div class="app-container">
+
+<!--顶部查询栏设置-->
     <el-form :model="queryParams" ref="queryForm" size="small" :inline="true" v-show="showSearch" label-width="68px">
 
       <el-form-item label="载具NO" prop="vehicleCode">
